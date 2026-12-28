@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events: who is told, and in what order?</title>
+<meta name="description" content="Add and remove subscribers of the LowStock event with += and -=, sell packets, and watch the list of methods being called one after another.">
+<meta name="topic" content="5.15">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.err, .msg { overflow-wrap: anywhere; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+.sim { font-size: 13px; color: var(--warn); margin: 4px 0 0; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); margin-bottom: 8px; cursor: pointer; }
+.chk input { margin: 4px 0 0; flex: none; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { flex: 1 1 auto; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 150px; overflow-y: auto; } }
+.flow { display: grid; gap: 30px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.card { border: 2px solid var(--line); border-radius: 10px; padding: 8px 11px; background: var(--bg); position: relative; }
+.card.on { border-color: var(--warn); background: var(--hl); }
+.card h3 { margin: 0 0 5px; font-size: 14px; }
+.card h3 small { display: block; font-weight: 400; color: var(--muted); }
+.card .v { font: 700 18px ui-monospace, monospace; }
+.card.pub::after { content: "→"; position: absolute; right: -25px; top: 34%; font-size: 20px; color: var(--accent); font-weight: 700; }
+.list { list-style: none; margin: 0; padding: 0; font: 14px/1.4 ui-monospace, monospace; }
+.list li { border: 2px solid var(--accent); background: var(--accent-soft); border-radius: 7px; padding: 4px 8px; margin-top: 5px; overflow-wrap: anywhere; }
+.list li.run { border-color: var(--ok); background: var(--ok-soft); font-weight: 700; }
+.list li.no { border: 2px dashed var(--muted); background: none; color: var(--muted); }
+#code { max-height: 470px; overflow-y: auto; }
+@media (max-width: 899px) { #code { max-height: 300px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Events: who is told, and in what order?</h1>
+  <p>An event keeps a list of methods. The publisher calls the list; it does not know who is on it.</p>
+  <p class="sim">Simulation: this page imitates .NET in the browser. No real C# program runs here.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Lines of Main</h2>
+    <div class="field"><label for="src">Change them, or use the buttons</label>
+      <textarea id="src" rows="8" style="width:100%" spellcheck="false" autocapitalize="off"></textarea></div>
+    <div class="field"><label for="who">Method</label><select id="who"><option>TellOwner</option><option>OrderMore</option><option>ShowScreen</option></select></div>
+    <div class="btns"><button id="bPlus">Add line +=</button><button id="bMinus">Add line −=</button><button id="bSell">Add line Sell(1)</button></div>
+    <label class="chk"><input type="checkbox" id="unsafe"> <span>Raise the event without <code>?.</code></span></label>
+    <button id="bStart" class="primary wide">Use these lines</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">The stock starts at 10. The event is raised when fewer than 5 are left. <code>ShowScreen</code> is an extra subscriber that is not in Listing 5.27.</p>
+  </section>
+
+  <section class="panel stage" aria-label="Publisher and subscribers">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div class="flow">
+      <div class="card pub" id="pub"></div>
+      <div class="card" id="del"></div>
+    </div>
+    <div class="two" style="margin-top:14px">
+      <div><h2>Code running</h2><pre id="code" tabindex="0" aria-label="C# code"></pre></div>
+      <div><h2>Output</h2><pre class="out" id="out" tabindex="0" aria-label="Output"></pre></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+
+const DEF = 'noodles.Sell(6);\nnoodles.LowStock += TellOwner;\nnoodles.LowStock += OrderMore;\nnoodles.Sell(1);\nnoodles.LowStock -= TellOwner;\nnoodles.Sell(1);';
+const M = { TellOwner: n => `  Owner: only ${n} left`, OrderMore: n => `  Order: ${10 - n} packets`, ShowScreen: n => `  Screen: ${n} packets left` };
+function parse(src) {
+  const rows = src.split('\n').map((t, i) => ({ t: t.replace(/\/\/.*/, '').trim(), i })).filter(r => r.t);
+  if (!rows.length) throw Error('Write at least one line.'); if (rows.length > 15) throw Error('Use at most 15 lines here.');
+  return rows.map(({ t, i }) => {
+    const bad = m => { throw Error(`Line ${i + 1}: ${m}`); }; let m;
+    if (!/;$/.test(t)) bad('error CS1002: ; expected');
+    if ((m = /^noodles\s*\.\s*Sell\s*\(\s*(\d{1,3})\s*\)\s*;$/.exec(t))) return { k: 'sell', n: +m[1], src: `noodles.Sell(${+m[1]});` };
+    if ((m = /^noodles\s*\.\s*LowStock\s*([-+])=\s*(\w+)\s*(\(.*\))?\s*;$/.exec(t))) {
+      if (!Object.hasOwn(M, m[2])) bad(`error CS0103: The name '${m[2].slice(0, 30)}' does not exist in the current context. This page has TellOwner, OrderMore and ShowScreen.`);
+      if (m[3]) bad(`The brackets call the method now. Its result is void and cannot be added to an event. Write the name alone: ${m[2]}`);
+      return { k: m[1], f: m[2], src: `noodles.LowStock ${m[1]}= ${m[2]};` };
+    }
+    if (/^noodles\s*\.\s*LowStock\s*(=|\(|\?|\.)/.test(t)) bad('error CS0070: The event \'StockItem.LowStock\' can only appear on the left hand side of += or -= (except when used from within the type \'StockItem\')');
+    bad('This page knows noodles.Sell(1);  noodles.LowStock += TellOwner;  noodles.LowStock -= TellOwner;');
+  });
+}
+function run(st, unsafe) {
+  const call = unsafe ? 'LowStock(this, new StockEventArgs(left));' : 'LowStock?.Invoke(this, new StockEventArgs(left));';
+  const code = ['// in class StockItem', 'public void Sell(int n)', '{', '    left -= n;', '    Console.WriteLine("Sold " + n + ", left " + left);', '    if (left < 5)', `        ${call}`, '}', '', '// in Main', 'StockItem noodles = new StockItem();', ...st.map(s => s.src)];
+  const fs = []; let left = 10, subs = [], out = '';
+  const add = (line, msg, kind, o = {}) => fs.push({ code, line, msg, kind, left, subs: [...subs], out, hot: o.hot, run: o.run ?? -1 });
+  add(undefined, 'Predict the output, then press Step.'); add(10, 'A new item: 10 packets, and nobody listens to its event yet.');
+  for (let i = 0; i < st.length; i++) {
+    const s = st[i], L = 11 + i;
+    if (s.k === '+') { const twice = subs.includes(s.f); subs.push(s.f); add(L, `<code>+=</code> adds <b>${s.f}</b> at the end of the list. The method does not run now.${twice ? ' It is on the list twice, so it will run twice.' : ''}`, twice ? 'warn' : 'ok', { hot: 'del' }); }
+    else if (s.k === '-') { const k = subs.lastIndexOf(s.f); if (k >= 0) subs.splice(k, 1); add(L, k >= 0 ? `<code>-=</code> removes <b>${s.f}</b> from the list.${subs.includes(s.f) ? ' It was there twice; one entry is left.' : ''}` : `<b>${s.f}</b> is not on the list. <code>-=</code> does nothing, and there is no error.`, k >= 0 ? 'ok' : 'warn', { hot: 'del' }); }
+    else {
+      left -= s.n; add(3, `Main calls <code>Sell(${s.n})</code>: ${left + s.n} − ${s.n} = <b>${left}</b>.`, '', { hot: 'pub' });
+      out += `Sold ${s.n}, left ${left}\n`; add(4, 'The publisher prints its own line first.', '', { hot: 'pub' });
+      if (left >= 5) { add(5, `${left} is not less than 5. The event is not raised.`, '', { hot: 'pub' }); continue; }
+      add(5, `${left} is less than 5, so the event is raised.`, 'warn', { hot: 'pub' });
+      if (!subs.length) {
+        if (unsafe) { add(6, '<b>NullReferenceException:</b> Object reference not set to an instance of an object. The event has no subscribers, so it is <code>null</code>, and nothing can be called. The program stops.', 'bad', { hot: 'del' }); return fs; }
+        add(6, 'The list is empty, so <code>LowStock</code> is <code>null</code>. <code>?.</code> sees this and calls nothing.', '', { hot: 'del' }); continue;
+      }
+      subs.forEach((f, k) => { out += M[f](left) + '\n'; add(6, `Number ${k + 1} on the list: <b>${f}</b>(sender, e) runs with <code>e.Left = ${left}</code>.${k < subs.length - 1 ? ' The next one waits until it has finished.' : ''}`, 'ok', { hot: 'del', run: k }); });
+    }
+  }
+  add(undefined, 'All lines of Main have run.', 'ok'); return fs;
+}
+function begin() { $('err').textContent = ''; try { load(run(parse($('src').value), $('unsafe').checked)); return true; } catch (e) { if (e.constructor !== Error) throw e; $('err').textContent = e.message; return false; } }
+function draw(f) {
+  $('pub').className = 'card pub' + (f.hot === 'pub' ? ' on' : ''); $('pub').innerHTML = `<h3>noodles<small>publisher (StockItem)</small></h3>left = <span class="v">${f.left}</span><br><small>${f.left < 5 ? 'less than 5: raises the event' : '5 or more: no event'}</small>`;
+  $('del').className = 'card' + (f.hot === 'del' ? ' on' : ''); $('del').innerHTML = `<h3>LowStock<small>list of methods</small></h3><ol class="list">${f.subs.map((s, i) => `<li class="${i === f.run ? 'run' : ''}">${i + 1}. ${s}${i === f.run ? ' ◄ runs' : ''}</li>`).join('') || '<li class="no">null (nobody)</li>'}</ol>`;
+  $('out').textContent = f.out; const o = $('code').querySelector('.on'); if (o) $('code').scrollTop = o.offsetTop - $('code').offsetTop - $('code').clientHeight / 2;
+}
+const addLine = t => { const v = $('src').value.replace(/\s+$/, ''); $('src').value = (v ? v + '\n' : '') + t; begin(); };
+$('bPlus').onclick = () => addLine(`noodles.LowStock += ${$('who').value};`); $('bMinus').onclick = () => addLine(`noodles.LowStock -= ${$('who').value};`); $('bSell').onclick = () => addLine('noodles.Sell(1);');
+$('bStart').onclick = () => { if (begin()) toStage(); }; $('unsafe').onchange = begin;
+function reset() { $('src').value = DEF; $('unsafe').checked = false; begin(); }
+reset();
+
+window.ev = ([src, u]) => { const f = run(parse(src), u).at(-1); return f.out + (f.kind === 'bad' ? '!NullReferenceException\n' : ''); };
+window.selfTest = async () => {
+  const go1 = t => { $('src').value = t; $('bStart').click(); if ($('err').textContent) return $('err').textContent; while (at < frames.length - 1) $('bStep').click(); return $('out').textContent; };
+  same(go1(DEF), 'Sold 6, left 4\nSold 1, left 3\n  Owner: only 3 left\n  Order: 7 packets\nSold 1, left 2\n  Order: 8 packets\n', 'Listing 5.27');
+  same(go1('noodles.LowStock += OrderMore;\nnoodles.LowStock += TellOwner;\nnoodles.LowStock += TellOwner;\nnoodles.Sell(7);'), 'Sold 7, left 3\n  Order: 7 packets\n  Owner: only 3 left\n  Owner: only 3 left\n', 'callout: order and double entry');
+  same(go1('noodles.LowStock -= TellOwner;\nnoodles.Sell(5);'), 'Sold 5, left 5\n', 'not below 5; removing a stranger');
+  $('unsafe').checked = true; go1('noodles.Sell(6);'); same(/NullReferenceException/.test($('msg').textContent), true, 'without ?.'); $('unsafe').checked = false;
+  same(/brackets call the method/.test(go1('noodles.LowStock += TellOwner();')), true, 'check 1'); same(/CS0070/.test(go1('noodles.LowStock = null;')), true, 'only += and -='); same(/CS0103/.test(go1('noodles.LowStock += Nobody;')), true, 'unknown method');
+  same(/at least one/.test(go1('')), true, 'empty'); same(/This page knows/.test(go1('<img src=x>;')), true, 'junk'); $('src').value = ''; $('bSell').click(); same($('src').value, 'noodles.Sell(1);', 'button adds a line');
+  reset();
+};
+}
+</script>
+</body>
+</html>

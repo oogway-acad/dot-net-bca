@@ -1,0 +1,46 @@
+{
+  "unit": 3,
+  "verdict": "PASS",
+  "score": 8.9,
+  "criteria": {"accuracy": 9, "coverage": 9, "clarity": 9, "active_learning": 9, "examples_visuals": 9, "exam_readiness": 8},
+  "verify_script": "exit 0; lint 0 errors, 0 warnings, length 150%. The script compiles the programs printed in the notes and compares the sample runs with real output, so wrong output would fail. Limits: its backslash-quote check tests only its own imitation of the rule, and the bat blocks and Visual Studio steps are not tested. Independently recomputed: 227/3 = 75.67, 107/2 = 53.50, 1500 - 150 = 1350. Independently ran 10 of the programs with empty arguments, closed input and very large values, and MarksMenu with blank lines. Main forms, the backslash-quote rule and Build/Rebuild/Clean were compared with Microsoft Learn. All six figures render and are referenced correctly.",
+  "issues": [
+    {
+      "severity": "major",
+      "location": "Practice Q13 and its model answer, '1. Input' and '3. Reporting failure'",
+      "problem": "Windows starts Fine.exe every night with no user, and the answer recommends the scheduled command 'Fine.exe 12 5'. A scheduled command line is fixed, so it would calculate the same fine every night. The answer does not say where 12 comes from. It also says the office 'can check' the exit code without saying how.",
+      "fix": "In Q13 replace 'that Windows starts every night without any user' with 'that a nightly script starts once for each late book, without any user'. In answer part 1 replace 'The scheduled job then starts, for example,' with 'The script knows the late days of each book and starts, for example,'. In part 3 write: 'The script reads this number from %ERRORLEVEL% and can write failures to a file for the office.'"
+    },
+    {
+      "severity": "minor",
+      "location": "Practice Q7 (SumArgs), Q13 (Fine), Q11 (Square) and the 3.4 Canteen answer",
+      "problem": "Valid int inputs can overflow silently. Real runs: 'SumArgs.exe 2147483647 1' prints 'Sum = -2147483648'; 'Fine.exe 100000 100000' prints 'Fine: Rs. 1410065408'; 'Square.exe 100000' prints 1410065408. All return exit code 0. Canteen prints a negative total for 2147483647 and 1. Normal classroom values are correct.",
+      "fix": "Use 'long sum' in SumArgs, 'long total' in Canteen, 'Console.WriteLine((long)n * n)' in Square, and in FineRule 'public static long Calculate(int days, int perDay) { return (long)days * perDay; }'. The sample outputs do not change."
+    },
+    {
+      "severity": "minor",
+      "location": "3.2 'Spaces and quotes', last paragraph, [verify] marker",
+      "problem": "The claim is correct under Microsoft's documented command-line rules, but the notes do not show what the program receives.",
+      "fix": "Remove [verify] and write: 'So \"C:\\My Reports\\\" arrives as C:\\My Reports\" with a quote at the end, and later arguments may be joined to it. Leave out the last backslash, or double it: \"C:\\My Reports\\\\\".'"
+    },
+    {
+      "severity": "minor",
+      "location": "Answers, 3.4 'Your turn' (Canteen) and Q10 (FixedMenu) sample runs",
+      "problem": "The notation for typed input is explained clearly in the 3.4 body and again in Q12, but not at these two earlier runs. The answer key is a separate document, so a student meets the « » marks there unexplained.",
+      "fix": "Before the Canteen run add: 'Text in « » is typed by the user; do not type the marks.'"
+    },
+    {
+      "severity": "minor",
+      "location": "3.2 'Setting arguments in Visual Studio'",
+      "problem": "In a .NET Framework project the Debug-tab arguments belong to one configuration. A student who switches from Debug to Release, as 3.3 teaches, finds them missing.",
+      "fix": "Add: 'The arguments are saved for the selected configuration, so enter them again if you switch to Release.' This was not run in Visual Studio; mark it [verify] until the teacher confirms."
+    },
+    {
+      "severity": "minor",
+      "location": "3.4 MarksMenu code comment 'input was closed (Ctrl+Z)'",
+      "problem": "In a Windows console, Ctrl+Z ends input only after Enter is pressed. A student who tries Ctrl+Z alone sees nothing happen.",
+      "fix": "Change the comment to '// input was closed (Ctrl+Z, then Enter)'."
+    }
+  ],
+  "strengths": ["Sample runs are replayed from the printed code, and the programs tested handle empty and closed input without crashing."]
+}

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two compilations: MSIL, then JIT</title>
+<meta name="description" content="Follow a C# or VB.NET program from source code to MSIL to native code. Choose the order of the method calls and count how often the JIT compiler has to work.">
+<meta name="topic" content="1.3">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.err, .msg { overflow-wrap: anywhere; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+.sim { font-size: 13px; color: var(--warn); margin: 4px 0 0; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); margin-bottom: 8px; cursor: pointer; }
+.chk input { margin: 4px 0 0; flex: none; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { flex: 1 1 auto; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 150px; overflow-y: auto; } }
+.pipe { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .pipe { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+table.m th { font-size: 13px; color: var(--muted); font-weight: 600; }
+table.m td { font: 14px/1.4 ui-monospace, monospace; padding: 6px 8px 6px 0; overflow-wrap: anywhere; }
+table.m tr.hot td { background: var(--hl); }
+.tag { display: inline-block; border-radius: 6px; padding: 2px 8px; border: 1px solid var(--line); }
+.tag.il { background: var(--warn-soft); border-color: var(--warn); }
+.tag.nat { background: var(--ok-soft); border-color: var(--ok); }
+.tag.no { border-style: dashed; color: var(--muted); }
+.path { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; padding: 0; list-style: none; font-size: 14px; }
+.path li { border: 2px solid var(--line); border-radius: 8px; padding: 5px 9px; }
+.path li.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.path li:not(:last-child)::after { content: "→"; position: absolute; margin-left: 13px; color: var(--muted); font-weight: 400; }
+.path li:not(:last-child) { margin-right: 22px; }
+@media (max-width: 480px) { table.m td, table.m th { font-size: 12.5px; padding-right: 4px; } table.m td:first-child { white-space: nowrap; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Two compilations: MSIL, then JIT</h1>
+  <p>The language compiler works once, before the program runs. The JIT compiler works while it runs, one method at a time.</p>
+  <p class="sim">Simulation: this page imitates .NET in the browser. No real C# program runs here.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Program</h2>
+    <div class="field"><label for="lang">Language</label>
+      <select id="lang"><option value="cs">C# (csc.exe)</option><option value="vb">VB.NET (vbc.exe)</option></select></div>
+    <div class="field"><label for="methods">Methods in the program</label>
+      <input id="methods" type="text" value="CalculateFee, ShowFee, PrintReport" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label for="calls">Calls that Main makes, in order</label>
+      <input id="calls" type="text" value="CalculateFee, ShowFee, CalculateFee, CalculateFee" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label for="runs">How often is the .exe started?</label>
+      <select id="runs"><option value="1">Once</option><option value="2">Twice</option></select></div>
+    <button id="bStart" class="primary wide">Build and start</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">Up to 5 methods and 10 calls. <code>Main</code> is always there.</p>
+  </section>
+
+  <section class="panel stage" aria-label="From source code to native code">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <ol class="path" id="path"></ol>
+    <div class="pipe">
+      <div><h2>Each method</h2><table class="m"><thead><tr><th>Method</th><th>In the .exe</th><th>In memory now</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div><h2>Main</h2><pre id="code" tabindex="0" aria-label="Source code of Main"></pre>
+        <h2>Count</h2><dl class="state" id="state"></dl></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+
+const STAGES = { cs: ['Fee.cs', 'csc.exe', 'Fee.exe', 'Class loader', 'JIT compiler', 'Processor'], vb: ['Fee.vb', 'vbc.exe', 'Fee.exe', 'Class loader', 'JIT compiler', 'Processor'] };
+function begin() {
+  $('err').textContent = '';
+  const fail = t => { $('err').textContent = t; return false; };
+  const split = t => t.split(',').map(x => x.trim().replace(/\(\s*\)$/, '')).filter(Boolean);
+  const ms = split($('methods').value), calls = split($('calls').value), vb = $('lang').value === 'vb', runs = +$('runs').value;
+  const eq = (a, b) => vb ? a.toLowerCase() === b.toLowerCase() : a === b;
+  for (const m of [...ms, ...calls]) if (!/^[A-Za-z_]\w*$/.test(m) || m.length > 20) return fail(`"${m.slice(0, 40)}" cannot be used here. Write method names of up to 20 letters and digits, separated by commas.`);
+  if (!ms.length || ms.length > 5) return fail('Write 1 to 5 methods.');
+  if (calls.length > 10) return fail('Write at most 10 calls.');
+  if (ms.some(m => eq(m, 'Main'))) return fail('Main is already in the program. Choose another name.');
+  if (calls.some(c => eq(c, 'Main'))) return fail('Main should not call itself here. Choose another method.');
+  if (ms.some((m, i) => ms.findIndex(x => eq(x, m)) !== i)) return fail('Two methods have the same name.');
+  const code = vb ? ['Sub Main()', ...calls.map(c => `    ${c}()`), 'End Sub'] : ['static void Main()', '{', ...calls.map(c => `    ${c}();`), '}'];
+  const first = vb ? 1 : 2, all = ['Main', ...ms], src = vb ? 'Fee.vb' : 'Fee.cs', comp = vb ? 'vbc.exe' : 'csc.exe';
+  const fs = [], st = { il: false, nat: new Set(), jit: 0, jitAll: 0, calls: 0, run: 0 };
+  const add = (stage, msg, kind, line, hot) => fs.push({ msg, kind, code, line, stage, hot, vb, all, runs, ...st, nat: new Set(st.nat) });
+  add(0, `You have only source code, <code>${src}</code>. The processor cannot run it. Predict how many methods the JIT compiler will convert, then press Step.`, '');
+  const bad = calls.findIndex(c => !ms.some(m => eq(m, c)));
+  if (bad >= 0) {
+    add(1, `<code>${comp}</code> stops: <b>${vb ? `error BC30451: '${esc(calls[bad])}' is not declared.` : `error CS0103: The name '${esc(calls[bad])}' does not exist in the current context`}</b> No .exe is made, so nothing can run.${!vb && ms.some(m => m.toLowerCase() === calls[bad].toLowerCase()) ? ' C# sees capital and small letters as different.' : ''}`, 'bad', first + bad);
+    load(fs); return true;
+  }
+  st.il = true;
+  add(1, `<b>First compilation.</b> <code>${comp}</code> translates <b>all ${all.length} methods</b> to MSIL, whether they are called or not. It makes no machine code.`, 'warn');
+  for (let r = 1; r <= runs; r++) {
+    st.run = r; st.jit = 0; st.nat.clear();
+    add(3, `${r > 1 ? 'You start the same .exe again. The native code of the first run is gone. ' : ''}The CLR class loader loads <code>Fee.exe</code>. The methods are still MSIL.`, '');
+    const jit = (m, line) => { st.nat.add(m); st.jit++; st.jitAll++; add(4, `<b>First call of ${m}() in this run.</b> The JIT compiler turns its MSIL into native code and keeps that code in memory.`, 'warn', line, m); };
+    jit('Main', 0); add(5, 'The processor runs the native code of <b>Main()</b>.', 'ok', 0, 'Main');
+    calls.forEach((c, i) => {
+      const m = ms.find(x => eq(x, c)), old = st.nat.has(m); st.calls++;
+      if (!old) jit(m, first + i);
+      add(5, old ? `<b>${m}()</b> is already native code, so the JIT step is <b>skipped</b>. The processor runs it at once.` : `The processor runs the native code of <b>${m}()</b>.`, 'ok', first + i, m);
+    });
+    const never = ms.filter(m => !st.nat.has(m)); st.nat.clear();
+    add(2, `The program ends and its memory is freed, native code included. In this run the JIT compiler converted <b>${st.jit}</b> of ${all.length} methods.${never.length ? ` Never called, so never converted: ${never.join(', ')}.` : ''}`, '', undefined);
+  }
+  load(fs); return true;
+}
+function draw(f) {
+  $('path').innerHTML = STAGES[f.vb ? 'vb' : 'cs'].map((s, i) => `<li${i === f.stage ? ' class="on" aria-current="step"' : ''}>${s}</li>`).join('');
+  $('rows').innerHTML = f.all.map(m => `<tr${f.hot === m ? ' class="hot"' : ''}><td>${m}</td><td><span class="tag ${f.il ? 'il' : 'no'}">${f.il ? 'MSIL' : 'nothing yet'}</span></td><td><span class="tag ${f.nat.has(m) ? 'nat' : 'no'}">${f.nat.has(m) ? 'native code' : 'none'}</span></td></tr>`).join('');
+  $('state').innerHTML = `<dt>run</dt><dd>${f.run || 'not started'}</dd><dt>calls made by Main</dt><dd id="nCalls">${f.calls}</dd><dt>JIT, this run</dt><dd id="nJit">${f.jit}</dd>${f.runs > 1 ? `<dt>JIT, all runs</dt><dd>${f.jitAll}</dd>` : ''}`;
+}
+const DEF = ['lang', 'methods', 'calls', 'runs'].map(i => [i, $(i).value]);
+function reset() { DEF.forEach(([i, v]) => $(i).value = v); begin(); }
+$('bStart').onclick = () => { if (begin()) toStage(); };
+['lang', 'runs'].forEach(i => $(i).onchange = begin);
+['methods', 'calls'].forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') $('bStart').click(); }));
+reset();
+
+window.selfTest = async () => {
+  const run = (calls, o = {}) => { reset(); $('calls').value = calls; for (const k in o) $(k).value = o[k]; $('bStart').click(); if ($('err').textContent) return $('err').textContent; while (at < frames.length - 1) $('bStep').click(); return $('nCalls').textContent + ' calls, ' + $('nJit').textContent + ' JIT'; };
+  same(run('CalculateFee, ShowFee, CalculateFee, CalculateFee'), '4 calls, 3 JIT', 'default order');
+  same(frames[0].il + ' ' + frames[1].il + ' ' + frames[1].nat.size, 'false true 0', 'csc makes MSIL for all, native for none');
+  same(/never converted: PrintReport/.test(frames.at(-1).msg), true, 'PrintReport is never compiled to native code');
+  same(run(Array(10).fill('CalculateFee').join()), '10 calls, 2 JIT', 'one method, many calls: one JIT (ConcepTest 2) plus Main');
+  same(run('PrintReport, ShowFee, PrintReport, PrintReport'), '4 calls, 3 JIT', 'callout');
+  same(run('ShowFee, ShowFee', { runs: '2' }), '4 calls, 2 JIT', 'JIT again in a second run'); same(frames.at(-1).jitAll, 4, 'two runs');
+  run('calculatefee'); same(/CS0103: The name 'calculatefee'/.test($('msg').textContent), true, 'C# is case-sensitive'); same(frames.length, 2, 'stops at compile time');
+  same(run('calculatefee', { lang: 'vb' }), '1 calls, 2 JIT', 'VB.NET is not case-sensitive');
+  same(run(''), '0 calls, 1 JIT', 'only Main'); same(/cannot be used/.test(run('<img src=x>')), true, 'markup refused');
+  same(/cannot be used/.test(run('A'.repeat(300))), true, 'long name'); same(/at most 10/.test(run(Array(11).fill('ShowFee').join())), true, 'too many');
+  reset();
+};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+{
+  "course": {
+    "title": "Dot Net Programming",
+    "code": "BCA478CO",
+    "slug": "dotnet-programming",
+    "objectives": [
+      "Provide both theoretical and practical knowledge on Dot Net Programming."
+    ]
+  },
+  "class": {
+    "id": "bca-iv-sem8-purbanchal",
+    "institution": "Purbanchal University",
+    "programme": "BCA",
+    "year": "IV",
+    "semester": "II (8th semester)",
+    "teacher": "",
+    "students": "Final-semester BCA students: know programming (C, C++/Java, some Python), OOP, data structures, DBMS/SQL and basic web (HTML/CSS/JS); maths up to basic statistics and probability. English is a second language for most.",
+    "session_minutes": 60,
+    "exam_pattern": [
+      {
+        "type": "Short answer",
+        "marks": 2,
+        "words": 60
+      },
+      {
+        "type": "Medium answer",
+        "marks": 5,
+        "words": 250
+      },
+      {
+        "type": "Long answer",
+        "marks": 10,
+        "words": 500
+      }
+    ],
+    "notes": "Weekly: 3 theory, 1 tutorial, 2 practical hours. Assessment: internal theory 20, internal practical 20, final theory 60 (total 100). Lab (at least 12 labs): introduction to IDE; Windows and Web Forms; events and event handling; controls and validations; web application development; database connectivity with different DBMS; error handling."
+  },
+  "options": {
+    "words_per_hour": 900,
+    "answer_key": "separate",
+    "teacher_guide": true,
+    "pdf": true,
+    "style_notes": [
+      "Target platform is .NET Framework 4.x with Visual Studio (teacher's decision): WinForms, ADO.NET with System.Data.SqlClient against SQL Server (LocalDB/Express), and Unit 7 in ASP.NET Web Forms (.aspx, code-behind, validator controls, ViewState, Session, cookies). Use only C# 7.3 features (the .NET Framework default); no top-level statements, records, file-scoped namespaces or nullable annotations.",
+      "Main code in C#. Where the syllabus covers both languages (Units 1-2) show the VB.NET version side by side; in later units give one short 'Same thing in VB.NET' box per unit for the key example.",
+      "Console examples show exact output that comes from actually compiling and running the code (dotnet SDK on Linux with LangVersion 7.3, VB via a vbproj). WinForms, ADO.NET-with-SQL-Server and Web Forms code cannot run here: compile it where possible, describe the window/page with a diagram or ASCII sketch, give expected results, and mark [verify] what was not run.",
+      "Lab PCs run Windows and Visual Studio: give step-by-step IDE instructions (File > New > Project > Windows Forms App (.NET Framework)) and keyboard shortcuts where useful.",
+      "Model answers may use only facts taught in the unit body; every technical term is defined before use; short plain sentences for second-language English readers. Further reading: cite only the syllabus reference books by title, no chapter numbers. 'Field Validator Control' in 5.14 = input validation in WinForms (ErrorProvider, Validating event); mention that ASP.NET has dedicated validator controls, covered in Unit 7.",
+      "Length: aim for about 130-150% of the word budget and never above 160% as counted by check_unit.py; the extra must be code, output or worked examples, not prose. Plan the length before writing. Do not repeat a point in a table, a figure and prose; do not add code that only recomputes a number just worked by hand; keep Key terms to about 18 rows.",
+      "Use the passed units/unit-01.md as the model for tone, layout and box style. Mention every figure in the text by number. The teacher has approved continuing from the Unit 1 pilot.",
+      "Compile checks: WinForms, ADO.NET and Web Forms code-behind can be compiled (not run) here for net48 with the dotnet SDK, because the NuGet package microsoft.netframework.referenceassemblies.net48 is cached. DataSet/DataTable/DataView logic needs no server, so run it and show real output."
+    ]
+  },
+  "reference_books": [
+    {
+      "authors": "Jose Mojica",
+      "title": "C# & VB.NET Conversion Pocket Reference",
+      "edition": "O'Reilly Media"
+    },
+    {
+      "authors": "Evangelos Petroutsos",
+      "title": "Mastering Visual Basic .NET",
+      "edition": "BPB Publications"
+    },
+    {
+      "authors": "Bill Evjen, Scott Hanselman, Devin Rader, Farhan Muhammad, Srinivasa Sivakumar",
+      "title": "Professional ASP.NET 2.0 Special Edition",
+      "edition": "Wrox, ISBN 978-0-470-04178-9"
+    },
+    {
+      "authors": "",
+      "title": "ASP.NET Unleashed",
+      "edition": "Sams Publishing"
+    },
+    {
+      "authors": "",
+      "title": "ASP.NET for Beginners",
+      "edition": "Wrox"
+    }
+  ],
+  "units": [
+    {
+      "id": 1,
+      "title": "Overviews of VB.NET and C#.NET Language",
+      "hours": 4,
+      "status": "passed",
+      "rounds": 1,
+      "review_score": 8.9,
+      "topics": [
+        {
+          "id": "1.1",
+          "title": "Introduction to .Net Framework"
+        },
+        {
+          "id": "1.2",
+          "title": "Introduction to C# and VB"
+        },
+        {
+          "id": "1.3",
+          "title": "Main components of .Net Framework"
+        },
+        {
+          "id": "1.4",
+          "title": "Scope of .Net Technology"
+        },
+        {
+          "id": "1.5",
+          "title": "Building Blocks of .NET Platform (CLR, CTS and CLS)"
+        },
+        {
+          "id": "1.6",
+          "title": "The Role of .NET Class Libraries"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Language Basics",
+      "hours": 4,
+      "status": "passed",
+      "rounds": 1,
+      "review_score": 8.9,
+      "topics": [
+        {
+          "id": "2.1",
+          "title": "Variables and Data Types"
+        },
+        {
+          "id": "2.2",
+          "title": "String and String Builder"
+        },
+        {
+          "id": "2.3",
+          "title": "Boxing and Unboxing"
+        },
+        {
+          "id": "2.4",
+          "title": "Operators"
+        },
+        {
+          "id": "2.5",
+          "title": "Control statements"
+        },
+        {
+          "id": "2.6",
+          "title": "Arrays and Strings"
+        },
+        {
+          "id": "2.7",
+          "title": "Procedure and Functions"
+        },
+        {
+          "id": "2.8",
+          "title": "Exception Handling"
+        },
+        {
+          "id": "2.9",
+          "title": "Encapsulation, Static Members"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Developing Console Application",
+      "hours": 4,
+      "status": "passed",
+      "rounds": 0,
+      "review_score": 8.9,
+      "topics": [
+        {
+          "id": "3.1",
+          "title": "Entry Point Method - Main"
+        },
+        {
+          "id": "3.2",
+          "title": "Command line parameters"
+        },
+        {
+          "id": "3.3",
+          "title": "Compiling and Building Projects"
+        },
+        {
+          "id": "3.4",
+          "title": "Using control statements in Console Application"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Essentials of Object-Oriented Programming",
+      "hours": 6,
+      "status": "passed",
+      "rounds": 0,
+      "review_score": 8.9,
+      "topics": [
+        {
+          "id": "4.1",
+          "title": "Object and Class definition working"
+        },
+        {
+          "id": "4.2",
+          "title": "Understanding Identity, State and Behavior"
+        },
+        {
+          "id": "4.3",
+          "title": "Using encapsulation to combine methods and data in a single class"
+        },
+        {
+          "id": "4.4",
+          "title": "Inheritance and Polymorphism with interface"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "WinForms",
+      "hours": 12,
+      "status": "passed",
+      "rounds": 0,
+      "review_score": 8.9,
+      "topics": [
+        {
+          "id": "5.1",
+          "title": "Introduction"
+        },
+        {
+          "id": "5.2",
+          "title": "Basic controls"
+        },
+        {
+          "id": "5.3",
+          "title": "Menu and Context Menus"
+        },
+        {
+          "id": "5.4",
+          "title": "Menu Strip, Toolbar Strip"
+        },
+        {
+          "id": "5.5",
+          "title": "Group box and Panel"
+        },
+        {
+          "id": "5.6",
+          "title": "ListBox"
+        },
+        {
+          "id": "5.7",
+          "title": "RadioButton and CheckBox"
+        },
+        {
+          "id": "5.8",
+          "title": "Graphics and GDI"
+        },
+        {
+          "id": "5.9",
+          "title": "Timer"
+        },
+        {
+          "id": "5.10",
+          "title": "SDI and MDI Applications"
+        },
+        {
+          "id": "5.11",
+          "title": "Dialog box (Modal and Modeless)"
+        },
+        {
+          "id": "5.12",
+          "title": "Form Inheritance"
+        },
+        {
+          "id": "5.13",
+          "title": "Developing Custom, composite controls"
+        },
+        {
+          "id": "5.14",
+          "title": "Field Validator Control"
+        },
+        {
+          "id": "5.15",
+          "title": "Events - Types and Handling"
+        },
+        {
+          "id": "5.16",
+          "title": "Exception Handling"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Data Access Using ADO.NET",
+      "hours": 8,
+      "status": "passed",
+      "rounds": 1,
+      "review_score": 9.0,
+      "topics": [
+        {
+          "id": "6.1",
+          "title": "Comparison between ADO and ADO.NET"
+        },
+        {
+          "id": "6.2",
+          "title": "ADO.NET Concept and Overviews"
+        },
+        {
+          "id": "6.3",
+          "title": "Working with connection, Command, DataReader"
+        },
+        {
+          "id": "6.4",
+          "title": "Working with Dataset"
+        },
+        {
+          "id": "6.5",
+          "title": "Adding, Deleting and Modifying records in Dataset"
+        },
+        {
+          "id": "6.6",
+          "title": "Using DataView"
+        },
+        {
+          "id": "6.7",
+          "title": "Working with DataGridView"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Web Application",
+      "hours": 7,
+      "status": "passed",
+      "rounds": 1,
+      "review_score": 9.0,
+      "topics": [
+        {
+          "id": "7.1",
+          "title": "Basic Concepts of Web Application Development"
+        },
+        {
+          "id": "7.2",
+          "title": "Implementing session and cookies"
+        },
+        {
+          "id": "7.3",
+          "title": "Client and server side validation"
+        },
+        {
+          "id": "7.4",
+          "title": "Building Web Application"
+        }
+      ]
+    }
+  ]
+}

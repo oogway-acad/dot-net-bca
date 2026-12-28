@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>String and StringBuilder in memory</title>
+<meta name="description" content="Build a text letter by letter with a string and with a StringBuilder. See the objects each one makes on the heap and count the characters written.">
+<meta name="topic" content="2.2">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.err, .msg { overflow-wrap: anywhere; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+.sim { font-size: 13px; color: var(--warn); margin: 4px 0 0; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); margin-bottom: 8px; cursor: pointer; }
+.chk input { margin: 4px 0 0; flex: none; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { flex: 1 1 auto; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 150px; overflow-y: auto; } }
+.mem { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 150px; }
+.mem h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.mem svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mem path { fill: none; stroke: var(--accent); stroke-width: 2; }
+.mem path.tip { fill: var(--accent); stroke: none; }
+.var, .obj { border: 2px solid var(--line); border-radius: 8px; padding: 4px 8px; margin-bottom: 7px; font: 14px/1.4 ui-monospace, monospace; background: var(--bg); overflow-wrap: anywhere; }
+.var small, .obj small { font-size: 12px; color: var(--muted); }
+.var span, .obj span { display: block; font-weight: 700; }
+.obj { border-color: var(--accent); background: var(--accent-soft); }
+.obj.dead { border: 2px dashed var(--muted); background: none; color: var(--muted); }
+.var.hot, .obj.hot { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); background: var(--ok-soft); color: var(--ink); }
+.obj i { font-style: normal; display: inline-block; margin-right: 10px; }
+.obj i.hot { color: var(--ok); text-decoration: underline; }
+.cnt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 0; }
+.cnt div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+.cnt b { display: block; font: 700 20px ui-monospace, monospace; overflow-wrap: anywhere; }
+#big td { font-family: ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>String and StringBuilder in memory</h1>
+  <p>A string never changes: every change makes a new object. A StringBuilder changes its text in place.</p>
+  <p class="sim">Simulation: this page imitates .NET in the browser. No real C# program runs here.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Program</h2>
+    <div class="field"><label for="mode">What to run</label>
+      <select id="mode"><option value="loop">Build a text in a loop</option><option value="upper">Listing 2.2: string methods</option></select></div>
+    <div class="field"><label for="text" id="textLab">Text to build</label>
+      <input id="text" type="text" autocomplete="off" spellcheck="false" maxlength="60"></div>
+    <button id="bStart" class="primary wide">Use this text</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">1 to 10 letters, digits or spaces.</p>
+    <h2>Longer texts</h2>
+    <div class="field"><label for="n">Number of characters, one added at a time</label>
+      <input id="n" type="number" min="1" max="1000000" value="1000"></div>
+    <table><thead><tr><th></th><th>Characters written</th></tr></thead><tbody id="big"></tbody></table>
+    <p class="err" id="err2" role="alert"></p>
+  </section>
+
+  <section class="panel stage" aria-label="Memory picture">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div id="pic"></div>
+    <div class="cnt" id="cnt"></div>
+    <div class="two" style="margin-top:14px">
+      <div><h2>Code running</h2><pre id="code" tabindex="0" aria-label="C# code"></pre></div>
+      <div><h2>Output</h2><pre class="out" id="out" tabindex="0" aria-label="Output"></pre></div>
+    </div>
+    <p class="hint">Dashed objects: no variable refers to them, so the garbage collector may remove them. The count leaves out the one-letter string that C# makes for <code>c</code> itself.</p>
+  </section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+// Stack on the left, heap on the right, a line for each reference.
+function memory(el, vars, objs) {
+  el.innerHTML = `<div class="mem"><div class="col"><h3>Stack</h3>${vars.map(v =>
+    `<div class="var${v.hot ? ' hot' : ''}" ${v.ref != null ? `data-ref="${v.ref}"` : ''}><small>${esc(v.type)}</small> <b>${esc(v.name)}</b><span>${v.ref != null ? `→ object ${v.ref}` : esc(v.val)}</span></div>`).join('') || '<p class="hint">no variables yet</p>'}</div>
+    <div class="col"><h3>Managed heap</h3>${objs.map(o =>
+    `<div class="obj${o.hot ? ' hot' : ''}${o.dead ? ' dead' : ''}" data-id="${o.id}"><small>object ${o.id}: ${esc(o.type)}${o.dead ? ', garbage' : ''}</small><span>${o.cells ? o.cells.map((c, i) => `<i class="${o.hotCell === i ? 'hot' : ''}">[${i}] ${esc(c)}</i>`).join('') : esc(o.val)}</span></div>`).join('') || '<p class="hint">no objects yet</p>'}</div>
+    <svg aria-hidden="true"></svg></div>`;
+  const box = el.firstChild, b = box.getBoundingClientRect(), svg = box.querySelector('svg');
+  let s = ''; const order = [...box.querySelectorAll('[data-ref]')];
+  order.forEach((v, i) => {
+    const o = box.querySelector(`[data-id="${v.dataset.ref}"]`); if (!o) return;
+    const p = v.getBoundingClientRect(), q = o.getBoundingClientRect();
+    const x1 = p.right - b.left, y1 = p.top - b.top + p.height / 2, x2 = q.left - b.left - 2, y2 = q.top - b.top + q.height / 2 + (i - (order.length - 1) / 2) * 5, m = (x1 + x2) / 2;
+    s += `<path d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2 - 6} ${y2}"/><path class="tip" d="M${x2 - 8} ${y2 - 5}L${x2} ${y2}L${x2 - 8} ${y2 + 5}Z"/>`;
+  });
+  svg.innerHTML = s;
+}
+
+const q = s => `"${s}"`;
+function loopFrames(text) {
+  const code = [`string text = ${q(text)};`, 'string s = "";', 'StringBuilder sb = new StringBuilder();', 'foreach (char c in text)', '{', '    s += c;          // a new string each time', '    sb.Append(c);    // the same object', '}', 'string result = sb.ToString();', 'Console.WriteLine(s == result);'];
+  const fs = []; let strs = [], sid, sb = null, ws = 0, wb = 0, res = null, id = 2, out = '';
+  const add = (line, msg, kind, hot) => fs.push({ code, line, msg, kind, out, ws, wb, loop: true,
+    vars: [{ type: 'string', name: 's', ref: sid, hot: hot === 's' }, sb !== null && { type: 'StringBuilder', name: 'sb', ref: 2, hot: hot === 'sb' }, res && { type: 'string', name: 'result', ref: res, hot: hot === 'r' }].filter(v => v && v.ref),
+    objs: [...strs.map(o => ({ ...o, type: 'String', val: q(o.val), dead: o.id !== sid && o.id !== res, hot: (hot === 's' && o.id === sid) || (hot === 'r' && o.id === res) })), ...(sb !== null ? [{ id: 2, type: 'StringBuilder', val: sb || '(empty)', hot: hot === 'sb' }] : [])] });
+  add(undefined, `We add ${text.length} character${text.length > 1 ? 's' : ''}, one at a time. Predict how many characters each way writes, then press Step.`);
+  sid = 1; strs.push({ id: 1, val: '' }); add(1, '<code>s</code> refers to an empty string.', '', 's');
+  sb = ''; add(2, '<code>sb</code> refers to an empty <code>StringBuilder</code>.', '', 'sb');
+  [...text].forEach((c, i) => {
+    const old = strs.at(-1).val; sid = ++id; strs.push({ id, val: old + c }); ws += i + 1;
+    add(5, i ? `<b>New string object.</b> It copies the ${i} old character${i > 1 ? 's' : ''} and writes ${esc(q(c))}: ${i + 1} characters. The old string is not changed; nobody refers to it any more.` : `<b>New string object</b> with 1 character, ${esc(q(c))}.`, 'warn', 's');
+    sb += c; wb++; add(6, `<code>Append</code> writes 1 character into the <b>same</b> object. Nothing is copied.`, 'ok', 'sb');
+  });
+  res = ++id; strs.push({ id, val: sb }); wb += text.length; add(8, `<code>ToString()</code> makes one final string and copies ${text.length} character${text.length > 1 ? 's' : ''} into it.`, '', 'r');
+  out = 'True\n'; add(9, `Both ways give the same text. The string way wrote <b>${ws}</b> characters and made ${text.length} new strings. The StringBuilder way wrote <b>${wb}</b>, the final copy included.`, 'ok');
+  return fs;
+}
+function upperFrames(city) {
+  const up = city.toUpperCase();
+  const code = [`string city = ${q(city)};`, 'city.ToUpper();            // result is lost', 'Console.WriteLine(city);', 'city = city.ToUpper();', 'Console.WriteLine(city);', `Console.WriteLine(city == ${q(up)});   // compares text`, '', 'StringBuilder sb = new StringBuilder("Roll 21");', 'sb.Append(", Ram");', 'sb.Replace("21", "22");', 'Console.WriteLine(sb.ToString());', 'Console.WriteLine(sb.Length);'];
+  const fs = []; let out = '', vars = [], objs = [];
+  const add = (line, msg, kind) => { fs.push({ code, line, msg, kind, out, vars: vars.map(v => ({ ...v })), objs: objs.map(o => ({ ...o, dead: !vars.some(v => v.ref === o.id) })) }); [...vars, ...objs].forEach(x => x.hot = false); };
+  add(undefined, 'Nothing has run yet. Predict the five output lines, then press Step.');
+  const V = { type: 'string', name: 'city', ref: 1, hot: true }; vars.push(V); objs.push({ id: 1, type: 'String', val: q(city), hot: true }); add(0, '<code>city</code> refers to a string object on the heap.');
+  objs.push({ id: 2, type: 'String', val: q(up), hot: true }); add(1, '<code>ToUpper()</code> makes a <b>new</b> string and returns a reference to it. Nobody keeps that reference, so the result is lost. Object 1 is unchanged.', 'warn');
+  out += city + '\n'; add(2, `<code>city</code> still refers to object 1, so ${esc(q(city))} is printed.`);
+  objs.push({ id: 3, type: 'String', val: q(up), hot: true }); V.ref = 3; V.hot = true; add(3, 'Again a new string, but now the reference is stored in <code>city</code>. The variable changed; the old string did not.', 'ok');
+  out += up + '\n'; add(4, `<code>city</code> refers to object 3, so ${esc(q(up))} is printed.`);
+  out += 'True\n'; add(5, '<code>==</code> on two strings compares the characters. They are equal.', 'ok');
+  const B = { id: 4, type: 'StringBuilder', val: 'Roll 21', hot: true }; objs.push(B); vars.push({ type: 'StringBuilder', name: 'sb', ref: 4, hot: true }); add(7, '<code>sb</code> refers to a StringBuilder that starts with the text Roll 21.');
+  B.val = 'Roll 21, Ram'; B.hot = true; add(8, '<code>Append</code> changes the <b>same</b> object. We do not store the result, and nothing is lost.', 'ok');
+  B.val = 'Roll 22, Ram'; B.hot = true; add(9, '<code>Replace</code> also changes the same object.', 'ok');
+  out += 'Roll 22, Ram\n'; add(10, '<code>ToString()</code> gives the text as a string, and it is printed.');
+  out += '12\n'; add(11, '<code>Length</code> is the number of characters: 12.');
+  return fs;
+}
+function draw(f) {
+  memory($('pic'), f.vars, f.objs); $('out').textContent = f.out;
+  $('cnt').hidden = !f.loop;
+  if (f.loop) $('cnt').innerHTML = `<div>string, <code>+=</code><b id="ws">${f.ws}</b>characters written</div><div>StringBuilder<b id="wb">${f.wb}</b>characters written</div>`;
+}
+function begin() {
+  const t = $('text').value, up = $('mode').value === 'upper'; $('err').textContent = '';
+  if (!/^[A-Za-z0-9 ]{1,10}$/.test(t)) { $('err').textContent = t ? 'Use 1 to 10 English letters, digits or spaces.' : 'Type a text first.'; return false; }
+  load(up ? upperFrames(t) : loopFrames(t)); return true;
+}
+function big() {
+  const n = Number($('n').value); $('err2').textContent = '';
+  if (!Number.isInteger(n) || n < 1 || n > 1e6) { $('err2').textContent = 'Use a whole number from 1 to 1,000,000.'; $('big').innerHTML = ''; return; }
+  const f = x => x.toLocaleString('en-US');
+  $('big').innerHTML = `<tr><td>+=</td><td>${f(n * (n + 1) / 2)}</td></tr><tr><td>Append</td><td>${f(n)}</td></tr><tr><td>ToString</td><td>${f(n)}</td></tr>`;
+}
+function mode() { const up = $('mode').value === 'upper'; $('text').value = up ? 'pokhara' : 'ABC'; $('textLab').textContent = up ? 'Value of city' : 'Text to build'; begin(); }
+function reset() { $('n').value = 1000; big(); mode(); }
+$('mode').onchange = mode; $('n').oninput = big;
+$('bStart').onclick = () => { if (begin()) toStage(); };
+$('text').addEventListener('keydown', e => { if (e.key === 'Enter') $('bStart').click(); });
+reset();
+
+window.selfTest = async () => {
+  const end = () => { while (at < frames.length - 1) $('bStep').click(); };
+  const loop = t => { $('mode').value = 'loop'; mode(); $('text').value = t; $('bStart').click(); if ($('err').textContent) return $('err').textContent; end(); return $('ws').textContent + '/' + $('wb').textContent; };
+  same(loop('ABC'), '6/6', 'Figure 2.2'); same(frames.at(-1).objs.filter(o => o.type === 'String' && !o.dead).map(o => o.val).join(), '"ABC","ABC"', 'live strings');
+  same(frames.at(-1).objs.filter(o => o.dead).map(o => o.val).join(), '"","A","AB"', 'garbage');
+  same(loop('KATHMANDU'), '45/18', 'callout'); same(loop('x'), '1/2', 'one letter'); same(/Type a text/.test(loop('')), true, 'empty');
+  same(/Use 1 to 10/.test(loop('<b>')), true, 'markup'); same(/Use 1 to 10/.test(loop('abcdefghijk')), true, 'too long');
+  $('mode').value = 'upper'; mode(); end(); same($('out').textContent, 'pokhara\nPOKHARA\nTrue\nRoll 22, Ram\n12\n', 'Listing 2.2');
+  same(frames[2].objs.find(o => o.id === 2).dead, true, 'lost result of ToUpper');
+  reset(); same($('big').textContent, '+=500,500Append1,000ToString1,000', '1000 characters'); $('n').value = '-3'; big(); same(/whole number/.test($('err2').textContent), true, 'bad n');
+  $('mode').value = 'loop'; reset();
+};
+}
+</script>
+</body>
+</html>

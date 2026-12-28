@@ -1,0 +1,50 @@
+{
+  "unit": 7,
+  "verdict": "PASS",
+  "score": 9.0,
+  "criteria": {
+    "accuracy": 9,
+    "coverage": 9,
+    "clarity": 9,
+    "active_learning": 9,
+    "examples_visuals": 9,
+    "exam_readiness": 9
+  },
+  "verify_script": "exit 0; lint 0 errors, 0 warnings, 155% length, 1 [verify]. Round 2: 12 errors planted one at a time, 9 caught (including Q6 new end 9:52, Sita owes 7000.00, 2,048 changed to 4,096, 4.7.2 changed to 4.5, 'They also change ASP.NET_SessionId', an inverted Page.IsValid). 3 missed, all prose: 'Abandon() keeps the whole session', Response.Redirect 'continues the request', '(Units 3 and 5)'. It runs the page classes on its own stand-in, not on real ASP.NET. Independently rechecked: Listing 7.18 hash equals Python's pbkdf2_hmac, Verify refuses a changed last byte and a wrong-case password; PasswordOk at 9 and 10 characters; both timeout calculations; weekday of the cookie date; text order of 10, 1 and 8. Session ID reuse after Abandon checked on Microsoft Learn, 600,000 rounds on the OWASP cheat sheet. All six figures rendered and inspected.",
+  "issues": [
+    {
+      "severity": "minor",
+      "location": "7.3 after Listing 7.12 (line 732) and Listing 7.12 revEmail",
+      "problem": "The text now says that MaxLength is only a browser check, but the listing does not apply the advice: a direct POST with a valid e-mail of more than 100 characters passes, and the parameter of size 100 cuts it silently.",
+      "fix": "Change revEmail to ValidationExpression=\"(?=.{0,100}$)[^@\\s]+@[^@\\s]+\\.[^@\\s]+\", or add to the sentence: 'Without it, the parameter of size 100 in Listing 7.20 silently cuts a longer e-mail.'"
+    },
+    {
+      "severity": "minor",
+      "location": "7.4, paragraph before 'Expected page' (line 1198) and the Try",
+      "problem": "Recreating the database also deletes WebUser with all accounts. TopDue.aspx is for logged-in users, so a student who recreates it for the Try can no longer log in. A student who already recreated it is told to do so again.",
+      "fix": "Add at line 1198: 'This also deletes the accounts, so register again.' Change the note in the Try to: '(Use the original rows, as explained before the expected page.)'"
+    },
+    {
+      "severity": "minor",
+      "location": "Answer 13.2, btnLogout_Click (line 1822)",
+      "problem": "It calls only Session.Abandon(). Section 7.2 teaches that the ID is then reused unless the cookie is expired, and Listing 7.24 expires it. The model answer is secure enough but not consistent.",
+      "fix": "Add after the code: 'As in Listing 7.24, also expire the cookie ASP.NET_SessionId, so that the next visitor gets a new ID.'"
+    },
+    {
+      "severity": "minor",
+      "location": "units/unit-07.verify.py, PHRASES",
+      "problem": "Two exam-relevant prose facts are not protected: what Abandon does, and that Response.Redirect ends the request.",
+      "fix": "Add '`Abandon()` destroys the whole session when the current request ends' and '`Response.Redirect` ends the request at once' to PHRASES."
+    },
+    {
+      "severity": "minor",
+      "location": "Whole unit",
+      "problem": "Length is 155% of the budget; the style note aims for 130-150% (the limit of 160% is respected).",
+      "fix": "No change needed. Do not add more text without cutting elsewhere."
+    }
+  ],
+  "strengths": [
+    "All 11 issues of round 1 are dealt with; session ID, authentication cookie and session fixation are now correct in the body, the danger table and Answer 13.",
+    "One complete small application links validation, session, hashing and parameters."
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "unit": 5,
+  "verdict": "PASS",
+  "score": 8.9,
+  "criteria": {
+    "accuracy": 9,
+    "coverage": 9,
+    "clarity": 9,
+    "active_learning": 9,
+    "examples_visuals": 9,
+    "exam_readiness": 8
+  },
+  "verify_script": "exit 0; lint 0 errors, 0 warnings, 137% length. It compiles all forms for net48 with designer halves built from the control tables, and runs the console listings and Call|Result tables. Planted errors caught: bar Height 124->142; listing output 7->6 packets; sum 130->135. NOT caught: 55 ms->5 ms, 'Quantity = 50 gives 20'->25, answer 5.9.1 Interval 500->50, digit_Click removed from one of three buttons, wrong mouse event order. Windows were never opened, so run-time behaviour was checked only by reading and against Microsoft documentation. Recomputed independently: mess bill 7280, canteen 270, 2:00 format; ran int.Parse on a too-large number (OverflowException) and a blank line (FormatException).",
+  "issues": [
+    {
+      "severity": "major",
+      "location": "Answers Q15 (b), (d), (e): PatientForm table and code",
+      "problem": "The form leaves AutoValidate unchanged, so it acts as EnablePreventFocusChange, and the txtAge handler refuses an empty box. Once the cursor is in txtAge, the user cannot reach Save or Reminder, and cannot close the window, until a valid age is typed. Section 5.14 warns against exactly this. The text also says that Save must call ValidateChildren(), but the btnSave_Click shown does not.",
+      "fix": "Add a table row: Form | (form) | `Text: Patient`; `AutoValidate: EnableAllowFocusChange` | FormClosing. Add `private void PatientForm_FormClosing(object sender, FormClosingEventArgs e) { e.Cancel = false; }`. Make `if (!ValidateChildren()) return;` the first line of btnSave_Click, with a comment that part (d) explains it."
+    },
+    {
+      "severity": "minor",
+      "location": "5.16 Listing 5.31 btnOpen_Click",
+      "problem": "int.Parse throws OverflowException, not FormatException, for a number such as 99999999999 (run and confirmed). No local catch matches, so bad file content goes to the global handler although the text presents the local handling as complete.",
+      "fix": "Use `catch (Exception ex) when (ex is FormatException || ex is OverflowException)` (and move the filter explanation here), or add `catch (OverflowException) { ShowProblem(\"A number in the file is too big.\"); }`."
+    },
+    {
+      "severity": "minor",
+      "location": "5.16 Listing 5.34 (BillTest)",
+      "problem": "The reader is not told to create a separate project. Pasted into the WinForms project it gives a second Main (error CS0017). In a new console project, Bill.cs must be added, and if it has the namespace of the WinForms project, BillTest cannot see it.",
+      "fix": "Add before the listing: 'Make a separate Console App (.NET Framework) project, add Bill.cs with Project > Add Existing Item, and write a using line for its namespace if it has one.'"
+    },
+    {
+      "severity": "minor",
+      "location": "5.14 note 3 under Listing 5.25",
+      "problem": "'Closing a form also validates the active control' is true for a form shown with Show() or Application.Run, but Microsoft states that modal forms do not validate their controls when they are closed. A student may apply the rule to the dialogs of 5.11.",
+      "fix": "Add: 'A modal dialog (ShowDialog) does not validate when it is closed, so it does not need this handler.'"
+    },
+    {
+      "severity": "minor",
+      "location": "5.15 'One handler for many controls, and KeyPreview'",
+      "problem": "'The form sees each key first' is too strong. Dialog keys such as Tab, the arrow keys when a button has the focus, Enter with an AcceptButton and Esc with a CancelButton are used before KeyDown is raised. If students set a CancelButton on PinForm, its Esc code stops working.",
+      "fix": "Write: 'the form sees most keys first. Keys that move the focus or press the AcceptButton or CancelButton are used up earlier and do not arrive.'"
+    },
+    {
+      "severity": "minor",
+      "location": "5.9 paragraph 'A timer also helps with long work'; Q15 (a)",
+      "problem": "The timer is the only remedy given for long work. It does not help when one single call is slow, for example one file on a slow network: each Tick then freezes the window. Unit 3 already taught async/await.",
+      "fix": "Add one sentence in 5.9: 'If one single step is slow, use async/await (Section 3.1) or the BackgroundWorker component, which do the waiting or the work without blocking the UI thread.' Repeat it briefly in Q15 (a)."
+    },
+    {
+      "severity": "minor",
+      "location": "5.7 and 5.15 window sketches",
+      "problem": "The sketches contain labels that the control tables do not list: 'Fee:' beside lblFee (Text 'Rs. 25000') and 'Esc = clear' in the PIN form.",
+      "fix": "Add these labels to the tables, or say once in 5.1 that plain caption labels are not listed."
+    },
+    {
+      "severity": "minor",
+      "location": "units/unit-05.verify.py",
+      "problem": "Facts in prose and answers are not tested: Quantity limit 20, Interval 500, 55 ms. Also, a handler named in the code passes if only one control is connected to it.",
+      "fix": "Assert the limit and the Interval values from the text, and assert that digit_Click, op_Click and choice_Changed are connected 3, 4 and 3 times."
+    }
+  ],
+  "strengths": [
+    "Event orders, dialog disposal, timer accuracy, exception modes and the FormClosing override agree with Microsoft documentation.",
+    "Event handlers are connected and docking order is correct in all code-built forms."
+  ]
+}

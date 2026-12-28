@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client and server validation</title>
+<meta name="description" content="Fill in the registration form of Listing 7.12 and follow both checks, validator by validator. Turn JavaScript off, skip the page, or remove the Page.IsValid line.">
+<meta name="topic" content="7.3">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.err, .msg { overflow-wrap: anywhere; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+.sim { font-size: 13px; color: var(--warn); margin: 4px 0 0; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); margin-bottom: 8px; cursor: pointer; }
+.chk input { margin: 4px 0 0; flex: none; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { flex: 1 1 auto; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 150px; overflow-y: auto; } }
+.net { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .net { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.side { border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; background: var(--bg); }
+.side.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.side h3 { margin: 0 0 8px; font-size: 14px; } .side h3 small { font-weight: 400; color: var(--muted); }
+.side h4 { margin: 10px 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.url { font: 13px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; background: var(--panel); overflow-wrap: anywhere; margin-bottom: 8px; }
+.web { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; font-size: 14px; overflow-wrap: anywhere; }
+.web p { margin: 6px 0 0; min-height: 21px; } .web button { padding: 5px 12px; margin-top: 8px; }
+.wire { font: 13px/1.5 ui-monospace, monospace; background: var(--code-bg); border-radius: 8px; padding: 7px 11px; margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 54px; border-left: 4px solid var(--line); }
+.wire.req { border-left-color: var(--accent); } .wire.res { border-left-color: var(--ok); } .wire.no { border-left-color: var(--bad); }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; } .kv .new { background: var(--ok-soft); border-radius: 4px; }
+.route { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 12px; padding: 0; }
+.route li { font-size: 14px; border: 2px solid var(--line); border-radius: 8px; padding: 4px 10px; }
+.route li.on { border-color: var(--warn); background: var(--hl); font-weight: 700; } .route li.ok { border-color: var(--ok); background: var(--ok-soft); } .route li.bad { border-color: var(--bad); background: var(--bad-soft); } .route li.skip { border-style: dashed; color: var(--muted); }
+table.v { font-size: 13.5px; } table.v td { vertical-align: top; overflow-wrap: anywhere; padding: 4px 6px 4px 0; } table.v tr.hot td { background: var(--hl); }
+table.v code { font-size: 13px; } .r-ok { color: var(--ok); font-weight: 700; white-space: nowrap; } .r-bad { color: var(--bad); font-weight: 700; white-space: nowrap; } .r-no { color: var(--muted); }
+#sum ul { margin: 2px 0 0; padding-left: 20px; } #sum { min-height: 60px; }
+#code { max-height: 300px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Client and server validation</h1>
+  <p>The same validators run twice: in the browser for comfort, on the server for safety.</p>
+  <p class="sim">Simulation: browser, server and database are imitated by this page. Do not type a real password.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>The form is sent by</h2>
+    <div class="field"><select id="by" aria-label="The form is sent by"><option value="js">a browser with JavaScript</option><option value="nojs">a browser, JavaScript off</option><option value="prog">another program</option></select></div>
+    <label class="chk"><input type="checkbox" id="line" checked> <span>The handler has <code>if (!Page.IsValid) return;</code></span></label>
+    <h2>Values</h2>
+    <div class="btns"><button data-u="A">User A</button><button data-u="B">User B</button><button data-u="C">User C</button><button data-u="OK">All good</button></div>
+    <div class="field"><label for="txtUser">User name</label><input type="text" id="txtUser" data-m="20" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+    <div class="field"><label for="txtEmail">E-mail (optional)</label><input type="text" id="txtEmail" data-m="100" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+    <div class="field"><label for="txtSemester">Semester</label><input type="text" id="txtSemester" data-m="2" autocomplete="off"></div>
+    <div class="field"><label for="txtPassword">Password (shown here so that you can read it)</label><input type="text" id="txtPassword" data-m="100" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+    <div class="field"><label for="txtRepeat">Repeat password</label><input type="text" id="txtRepeat" data-m="100" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+    <button id="bStart" class="primary wide">Register</button>
+    <p class="hint">"Register" sends these values. Then press Step.</p>
+  </section>
+
+  <section class="panel stage" aria-label="The two checks">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <ul class="route" id="route"></ul>
+    <div class="net">
+      <div><h2>Validators</h2><table class="v"><thead><tr><th>Validator</th><th>Browser</th><th>Server</th></tr></thead><tbody id="vals"></tbody></table></div>
+      <div><h2>What the user sees</h2><div class="web" id="sum"></div>
+        <h2>Table WebUser</h2><table class="v"><thead><tr><th>UserName</th><th>Email</th><th>Semester</th></tr></thead><tbody id="db"></tbody></table>
+        <h2>Code-behind</h2><pre id="code" tabindex="0" aria-label="C# code"></pre></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+
+const F = ['txtUser', 'txtEmail', 'txtSemester', 'txtPassword', 'txtRepeat'];
+const USERS = { A: ['', '', '', '', ''], B: ['asha', 'asha@mail', '9', 'asha2026xyz', 'asha2026xyz'], C: ['abc', '', '8', 'monsoon-tea-7', 'monsoon-tea'], OK: ['asha', '', '8', 'monsoon-tea-7', 'monsoon-tea-7'] };
+const empty = s => s.trim() === '';
+const passwordOk = (u, p) => p.length >= 10 && (u === '' || p.toLowerCase().indexOf(u.toLowerCase()) < 0);
+const full = (re, s) => new RegExp(`^(?:${re})$`).test(s);
+// each check returns true, false, or null for "empty, so it passes without looking"
+const req = k => v => !empty(v[k]), opt = (k, f) => v => empty(v[k]) ? null : f(v);
+const VAL = [
+  ['rfvUser', 0, 'User name is required.', req(0), 'something entered?'],
+  ['revUser', 0, 'User name: 4 to 20 letters or digits.', opt(0, v => full('[A-Za-z0-9]{4,20}', v[0])), '4 to 20 letters or digits?'],
+  ['revEmail', 1, 'E-mail is not complete.', opt(1, v => full('(?=.{0,100}$)[^@\\s]+@[^@\\s]+\\.[^@\\s]+', v[1])), 'looks like name@site.com?'],
+  ['rfvSemester', 2, 'Semester is required.', req(2), 'something entered?'],
+  ['rvSemester', 2, 'Semester must be 1 to 8.', opt(2, v => /^\s*[-+]?\d+\s*$/.test(v[2]) && +v[2] >= 1 && +v[2] <= 8), 'whole number from 1 to 8?'],
+  ['rfvPassword', 3, 'Password is required.', req(3), 'something entered?'],
+  ['cvPassword', 3, 'Password: 10 or more characters, without the user name.', opt(3, v => passwordOk(v[0], v[3])), 'your own rule'],
+  ['rfvRepeat', 4, 'Repeat the password.', req(4), 'something entered?'],
+  ['cmpRepeat', 4, 'The passwords are different.', opt(4, v => v[4] === v[3]), 'same as txtPassword?'],
+];
+const NAMES = ['User name', 'E-mail', 'Semester', 'Password', 'Repeat password'];
+let db, before; // before: the table as it was when this run started
+function run(v, by, line) {
+  const code = ['protected void btnRegister_Click(object sender, EventArgs e)', '{', line ? '    if (!Page.IsValid) return;  // essential' : '    // the line with Page.IsValid is missing', '    bool added = UserStore.Add(txtUser.Text, txtEmail.Text,', '        int.Parse(txtSemester.Text), txtPassword.Text);', '    if (added) Response.Redirect("Login.aspx");', '    lblError.Text = "This user name is taken.";', '}'];
+  const fs = [], c = {}, s = {}; let route = [by === 'js' ? '' : 'skip', '', '', ''], sum = { t: 'form' };
+  const add = (msg, kind, hot, ln) => fs.push({ code, line: ln, msg, kind, hot, c: { ...c }, s: { ...s }, route: [...route], sum: { ...sum }, db: db.map(r => [...r]) });
+  const errs = r => VAL.filter(x => r[x[0]] === false).map(x => x[2]);
+  const check = (r, where) => NAMES.forEach((n, f) => {
+    const mine = VAL.filter(x => x[1] === f), out = mine.map(x => [x, r[x[0]] = x[3](v)]), bad = out.filter(o => o[1] === false), pass = out.filter(o => o[1] === null);
+    add(`<b>${where}, ${n}</b> = ${v[f] === '' ? '(empty)' : esc(f > 2 ? '•'.repeat(Math.min(v[f].length, 30)) + ` (${v[f].length} characters)` : v[f])}: ${bad.length ? bad.map(o => `<code>${o[0][0]}</code> refuses it: ${o[0][2]}`).join(' ') : 'nobody refuses it.'}${pass.length ? ` ${pass.map(o => `<code>${o[0]?.[0]}</code>`).join(' and ')} let${pass.length > 1 ? '' : 's'} an empty value pass.` : ''}`, bad.length ? 'bad' : 'ok', f);
+  });
+  add(by === 'prog' ? 'A program sends values straight to the server. Predict what happens to them, then press Step.' : 'You click Register. Predict the messages, then press Step.');
+  if (by === 'js') {
+    route[0] = 'on'; check(c, 'Browser'); const e = errs(c);
+    if (e.length) { route = ['bad', 'skip', 'skip', 'skip']; sum = { t: 'err', e }; add(`${e.length} validator${e.length > 1 ? 's' : ''} refused a value. <b>Nothing is sent.</b> The messages appear at once, without a trip to the server.`, 'bad'); return fs; }
+    route[0] = 'ok'; add('The browser check is satisfied, so the form is sent.', 'ok');
+  } else add(by === 'nojs' ? 'Without JavaScript no validator can run in the browser. The form is sent <b>unchecked</b>.' : 'The program reads the hidden fields of the page and sends its own POST. Nothing in your page can stop it, not even <code>MaxLength</code>.', 'warn');
+  route[1] = 'on'; add('<code>POST /Register.aspx</code> arrives. ASP.NET makes the page object, restores the posted values and runs <code>Page_Load</code>.', '');
+  if (v.some(x => /<[a-z!\/?]|&#/i.test(x))) { route[1] = 'bad'; route[2] = route[3] = 'skip'; sum = { t: 'crash' }; add('<b>HttpRequestValidationException:</b> A potentially dangerous Request.Form value was detected from the client. ASP.NET refuses text that looks like a tag.', 'bad'); return fs; }
+  check(s, 'Server'); const e = errs(s); route[1] = e.length ? 'bad' : 'ok';
+  add(`<code>Page.IsValid</code> is now <b>${e.length ? 'false' : 'true'}</b>.${e.length ? ' But the <b>Click handler still runs</b>.' : ''}`, e.length ? 'bad' : 'ok', undefined, 0);
+  route[2] = 'on';
+  if (line) {
+    if (e.length) { route[2] = 'bad'; route[3] = 'skip'; sum = { t: 'err', e }; add('The line returns at once. Nothing is saved. The same page comes back with the messages.', 'ok', undefined, 2); return fs; }
+    add('<code>Page.IsValid</code> is true, so the handler goes on.', 'ok', undefined, 2);
+  } else if (e.length) add('Nothing stops the handler. It goes on with <b>wrong data</b>.', 'bad', undefined, 2);
+  const num = /^\s*[-+]?\d+\s*$/.test(v[2]);
+  if (!num || Math.abs(+v[2]) > 2147483647) { route[2] = 'bad'; route[3] = 'skip'; sum = { t: 'crash' }; add(`<code>int.Parse</code> cannot read "${esc(v[2])}". <b>${num ? 'OverflowException: Value was either too large or too small for an Int32.' : 'FormatException: Input string was not in a correct format.'}</b> The user sees an error page. This is no protection: it happens only because this value is not a number.`, 'bad', undefined, 4); return fs; }
+  route[2] = 'ok';
+  if (v[0].length > 20 || v[1].length > 100) { const u = v[0].length > 20; add(`The parameter is ${u ? 20 : 100} characters long, so the longer ${u ? 'name' : 'e-mail'} is cut off without a warning.`, 'warn', undefined, 3); v = [v[0].slice(0, 20), v[1].slice(0, 100), ...v.slice(2)]; }
+  const key = t => t.replace(/ +$/, '').toLowerCase(); // SQL Server ignores capitals and spaces at the end
+  if (db.some(r => key(r[0]) === key(v[0]))) { route[3] = 'bad'; sum = { t: 'taken' }; add(`The database already has a user ${esc(v[0]) || '(empty)'}, so <code>Add</code> returns <code>false</code>. Only the server can check this.`, 'warn', undefined, 6); return fs; }
+  if (+v[2] < 1 || +v[2] > 8) { route[3] = 'bad'; sum = { t: 'crash' }; add('<b>SqlException:</b> the CHECK constraint of the table allows only semesters 1 to 8, so the row is refused and the user sees an error page. The table does not know your other rules: try user C.', 'bad', undefined, 3); return fs; }
+  db.push([v[0], v[1], +v[2]]); if (db.length > 6) db.shift(); route[3] = e.length ? 'bad' : 'ok'; sum = { t: 'login' };
+  add(e.length ? `<b>Wrong data is in the table now.</b> The validators found ${e.length} mistake${e.length > 1 ? 's' : ''}, but nobody asked <code>Page.IsValid</code>.` : 'The user is saved, and the browser is sent to the login page.', e.length ? 'bad' : 'ok', undefined, 5);
+  return fs;
+}
+const values = () => F.map(i => $(i).value);
+// A changed option plays the same request again, so the table goes back too. The same if the last run was not followed to its end.
+function begin(again) {
+  if (again === true || at < frames.length - 1) db = before;
+  before = db.map(r => [...r]); load(run(values(), $('by').value, $('line').checked));
+}
+function draw(f) {
+  const R = { ok: '✓', bad: '✗', skip: 'skipped', on: '…' };
+  $('route').innerHTML = ['1 Browser check', '2 Server check', '3 Click handler', '4 Database'].map((t, i) => `<li class="${f.route[i]}">${t} ${R[f.route[i]] || ''}</li>`).join('');
+  const cell = (r, k) => !(k in r) ? '<span class="r-no">–</span>' : r[k] === null ? '<span class="r-no">passes (empty)</span>' : r[k] ? '<span class="r-ok">✓ OK</span>' : '<span class="r-bad">✗ refuses</span>';
+  $('vals').innerHTML = VAL.map(x => `<tr class="${f.hot === x[1] ? 'hot' : ''}"><td><code>${x[0]}</code><br><span class="r-no">${x[4]}</span></td><td>${cell(f.c, x[0])}</td><td>${cell(f.s, x[0])}</td></tr>`).join('');
+  const s = f.sum; $('sum').innerHTML = { form: () => 'The form. No messages yet.', err: () => `Please correct:<ul>${s.e.map(x => `<li>${x}</li>`).join('')}</ul>`, crash: () => 'Server Error in \'/\' Application.', login: () => 'Login page', taken: () => 'This user name is taken.' }[s.t]();
+  $('db').innerHTML = f.db.map(r => `<tr>${r.map(x => `<td>${x === '' ? '<span class="r-no">(none)</span>' : esc(x)}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="3" class="r-no">no users yet</td></tr>';
+}
+const limits = () => F.forEach(i => { const e = $(i); if ($('by').value === 'prog') e.removeAttribute('maxlength'); else { e.maxLength = e.dataset.m; e.value = e.value.slice(0, e.dataset.m); } });
+const fill = u => { F.forEach((i, k) => { $(i).value = USERS[u][k]; }); begin(); };
+document.querySelectorAll('[data-u]').forEach(b => { b.onclick = () => fill(b.dataset.u); });
+$('bStart').onclick = () => { begin(); toStage(); }; $('by').onchange = () => { limits(); begin(true); }; $('line').onchange = () => begin(true);
+F.forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') $('bStart').click(); }));
+function reset() { db = before = []; $('by').value = 'js'; $('line').checked = true; limits(); fill('B'); }
+reset();
+
+window.selfTest = async () => {
+  const end = () => { while (at < frames.length - 1) $('bStep').click(); return [...$('sum').querySelectorAll('li')].map(l => l.textContent); }, user = u => { document.querySelector(`[data-u=${u}]`).click(); return end(); }, set = (by, line) => { $('by').value = by; $('by').onchange(); $('line').checked = line; $('line').onchange(); }, rows = () => [...$('db').querySelectorAll('tr')].map(r => [...r.children].map(c => c.textContent).join('|')).join(' ');
+  same(user('A').join(' '), 'User name is required. Semester is required. Password is required. Repeat the password.', 'user A: 4 messages');
+  same(user('B').join(' '), 'E-mail is not complete. Semester must be 1 to 8. Password: 10 or more characters, without the user name.', 'user B: 3 messages'); same(frames[at].s.rfvUser, undefined, 'nothing is sent');
+  same(user('C').join(' '), 'User name: 4 to 20 letters or digits. The passwords are different.', 'user C: 2 messages');
+  set('prog', true); same(user('B').length, 3, 'server finds the same 3'); same(rows(), 'no users yet', 'not saved');
+  same([passwordOk('asha', 'monsoon-tea-7'), passwordOk('asha', 'short7'), passwordOk('asha', 'Asha-likes-tea')].join(), 'true,false,false', 'PasswordOk table');
+  set('nojs', false); user('B'); same(/CHECK constraint/.test($('msg').textContent) + rows(), 'trueno users yet', 'the table refuses semester 9 (Listing 7.16)');
+  set('nojs', true); document.querySelector('[data-u=C]').click(); set('nojs', false); $('bStart').click(); end(); same(rows(), 'abc|(none)|8', 'callout: wrong data is saved'); same(VAL.filter(x => frames[at].s[x[0]] === false).map(x => x[0]).join(), 'revUser,cmpRepeat', 'callout: 2 validators refuse'); set('nojs', true); end(); same(rows(), 'no users yet', 'callout: with the line, nothing is saved');
+  set('nojs', false); user('A'); same(/FormatException/.test($('msg').textContent), true, 'empty semester without the line');
+  set('js', true); user('OK'); same(rows(), 'asha|(none)|8', 'saved'); same($('sum').textContent, 'Login page', 'redirect'); user('OK'); same($('sum').textContent, 'This user name is taken.', 'name exists');
+  $('txtEmail').value = 'a@b.c<b>'; $('bStart').click(); end(); same(/HttpRequestValidation/.test($('msg').textContent), true, 'tags are refused');
+  set('prog', false); user('OK'); $('txtUser').value = 'x'.repeat(300); $('bStart').click(); end(); same(frames[at].db.at(-1)[0].length, 20, 'cut to 20'); $('bStart').click(); end(); same($('sum').textContent, 'This user name is taken.', 'the cut name exists already');
+  reset();
+};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataView: filter, sort, live view</title>
+<meta name="description" content="Write a RowFilter and a Sort for the Student table. See each row being tested, then change the table and watch the view follow.">
+<meta name="topic" content="6.6">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.err, .msg { overflow-wrap: anywhere; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+.sim { font-size: 13px; color: var(--warn); margin: 4px 0 0; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); margin-bottom: 8px; cursor: pointer; }
+.chk input { margin: 4px 0 0; flex: none; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { flex: 1 1 auto; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 150px; overflow-y: auto; } }
+table.d { font: 13.5px/1.35 ui-monospace, monospace; }
+table.d th { font: 600 12.5px system-ui, sans-serif; color: var(--muted); padding-right: 6px; }
+table.d td { padding: 6px 6px 6px 0; overflow-wrap: anywhere; }
+table.d tr.hot td { background: var(--hl); }
+table.d tr.gone td:not(:last-child) { text-decoration: line-through; color: var(--muted); }
+.yes { color: var(--ok); font-weight: 700; } .no { color: var(--muted); }
+#view { list-style: none; margin: 0; padding: 0; }
+#view li { border: 2px solid var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 5px 10px; margin-bottom: 6px; font: 14px/1.4 ui-monospace, monospace; display: flex; gap: 10px; overflow-wrap: anywhere; }
+#view li small { color: var(--muted); font-size: 12.5px; }
+#view li.none { border: 2px dashed var(--muted); background: none; color: var(--muted); }
+#code { white-space: normal; }
+textarea#flt { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DataView: filter, sort, live view</h1>
+  <p>A DataView holds no rows. It only decides which rows of the table you see, and in which order.</p>
+  <p class="sim">Simulation: this page imitates .NET in the browser. No real C# program runs here.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>The view</h2>
+    <div class="field"><label for="ex">Example</label><select id="ex"></select></div>
+    <div class="field"><label for="flt">RowFilter</label><textarea id="flt" rows="2" style="width:100%" spellcheck="false" autocapitalize="off"></textarea></div>
+    <div class="field"><label for="srt">Sort</label><input type="text" id="srt" spellcheck="false" autocapitalize="off" autocomplete="off"></div>
+    <div class="field"><label for="rsf">RowStateFilter</label><select id="rsf"><option>CurrentRows</option><option>Unchanged</option><option>Added</option><option>ModifiedCurrent</option><option>Deleted</option></select></div>
+    <div class="field"><label for="src">Lines that run after the view is made</label><textarea id="src" rows="4" style="width:100%" spellcheck="false" autocapitalize="off"></textarea></div>
+    <button id="bStart" class="primary wide">Make this view</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">Columns: StudentId, Name, Semester, Due, DeptId. Filter words: <code>= &lt;&gt; &lt; &lt;= &gt; &gt;= AND OR NOT LIKE IN</code>. Lines: <code>view[0]["Due"] = 0m;</code> <code>st.Rows.Find(2)["Due"] = 100m;</code> <code>st.Rows.Find(4).Delete();</code> <code>st.Rows.Add(6, "Nima", 8, 50m, 1);</code></p>
+  </section>
+
+  <section class="panel stage" aria-label="Table and view">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div class="two">
+      <div><h2>DataTable st</h2><table class="d"><thead><tr><th>Id</th><th>Name</th><th>Sem</th><th>Due</th><th>Dept</th><th>In view?</th></tr></thead><tbody id="mem"></tbody></table></div>
+      <div><h2>What the view shows (<span id="cnt"></span>)</h2><ol id="view"></ol></div>
+    </div>
+    <h2>Code running</h2><pre id="code" tabindex="0" aria-label="C# code"></pre>
+  </section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+
+const COLS = ['StudentId', 'Name', 'Semester', 'Due', 'DeptId'];
+const DATA = () => [[1, 'Sita', 8, 12000, 1], [2, 'Ram', 6, 0, 1], [3, 'Asha', 8, 5000, 2], [4, 'Bikash', 4, 7500, 1]].map(c => ({ c, s: 'Unchanged' }));
+const EX = {
+  'Listing 6.21: debtors': ['Due > 0', 'Due DESC', 'CurrentRows', 'view[0]["Due"] = 0m;'],
+  'Listing 6.21: deleted rows': ['', 'Name', 'Deleted', 'st.Rows.Find(4).Delete();'],
+  'BCA students with a due (your turn)': ['DeptId = 1 AND Due >= 5000', 'Due', 'CurrentRows', ''],
+  'Semester 6 or 8, by name (Check yourself 1)': ['Semester IN (6, 8)', 'Name', 'CurrentRows', ''],
+  'Names that start with S': ["Name LIKE 'S%'", '', 'CurrentRows', ''],
+};
+const col = n => COLS.findIndex(c => c.toLowerCase() === n.toLowerCase());
+const trimEnd = t => t.replace(/[ \u3000]+$/, '');
+const cmpText = (a, b) => trimEnd(a).localeCompare(trimEnd(b), 'en', { sensitivity: 'accent' });   // a DataTable ignores capital and small letters, and spaces at the end
+const V = v => typeof v === 'string' ? `'${v}'` : String(v);
+
+// ---- RowFilter: text -> tree. Each node has ev(row) and say(row). ----
+function filter(src) {
+  const ts = []; let s = src, m, i = 0; const err = t => { throw Error('RowFilter: ' + t); };
+  while ((s = s.replace(/^\s+/, ''))) {
+    if ((m = /^'((?:[^']|'')*)'/.exec(s))) ts.push({ k: 'v', v: m[1].replace(/''/g, "'"), t: m[0] });
+    else if ((m = /^\d{1,9}(\.\d{1,4})?(?![\w.])/.exec(s))) ts.push({ k: 'v', v: +m[0], t: m[0] });
+    else if ((m = /^\[(\w+)\]/.exec(s))) ts.push({ k: 'c', t: m[1] });
+    else if ((m = /^[A-Za-z_]\w*/.exec(s))) ts.push({ k: /^(and|or|not|like|in|is|null|between|true|false)$/i.test(m[0]) ? 'w' : 'c', t: m[0], u: m[0].toUpperCase() });
+    else if ((m = /^(<>|<=|>=|[=<>(),-])/.exec(s))) ts.push({ k: 'o', t: m[0], u: m[0] });
+    else if (s[0] === "'") err("a quote ' is opened but not closed. A quote inside a text must be doubled.");
+    else if (s[0] === '"') err("write text in single quotes, for example 'Sita'.");
+    else if (s[0] === '!' ) err('"not equal" is written <> here.');
+    else if (/^[&|]/.test(s)) err('write AND or OR.');
+    else err(`this page cannot read the character ${s[0]}`);
+    s = s.slice(m[0].length);
+  }
+  const t = () => ts[i] || { k: 'end', t: 'the end' }, is = u => t().k !== 'v' && t().k !== 'c' && t().u === u, need = u => is(u) ? i++ : err(`${u} expected, but found ${t().t}.`);
+  const operand = () => {
+    const x = t(); i++;
+    if (x.k === 'v') return { ty: typeof x.v, ev: () => x.v, txt: V(x.v), lit: true };
+    if (x.k === 'o' && x.t === '-' && typeof t().v === 'number') { const v = -ts[i++].v; return { ty: 'number', ev: () => v, txt: String(v), lit: true }; }
+    if (x.k === 'c') { const c = col(x.t); if (c < 0) throw Error(`EvaluateException: Cannot find column [${x.t.slice(0, 40)}].${/^[A-Z]/i.test(x.t) ? ` If ${x.t.slice(0, 20)} is a text, put it in single quotes.` : ''}`); return { ty: c === 1 ? 'string' : 'number', ev: r => r[c], txt: COLS[c] }; }
+    err(x.k === 'end' ? 'the filter is not complete.' : `a column or a value is expected, but found ${x.t}.`);
+  };
+  const leaf = (f, say) => ({ ev: f, say: r => `${say(r)} is ${f(r) ? 'True' : 'False'}` });
+  const test = () => {
+    if (is('NOT')) { i++; const a = test(); return { ev: r => !a.ev(r), say: r => `NOT (${a.say(r)})` }; }
+    if (is('(')) { i++; const a = or(); need(')'); return { ev: a.ev, say: r => `(${a.say(r)})` }; }
+    const a = operand(); let neg = false; if (is('NOT')) { neg = true; i++; if (!is('LIKE') && !is('IN')) err('after NOT here, LIKE or IN must follow.'); }
+    if (is('LIKE')) {
+      i++; const p = operand(); if (!p.lit || p.ty !== 'string') err('after LIKE comes a pattern in quotes.'); if (a.ty !== 'string') err('LIKE works here only with Name.');
+      const raw = trimEnd(p.ev()), core = raw.replace(/^[*%]/, '').replace(/[*%]$/, ''); if (/[[\]]/.test(raw)) err('this page does not support [ ] in a pattern.');
+      if (/[*%]/.test(core)) throw Error(`EvaluateException: Error in Like operator: the string pattern '${raw}' is invalid. A wildcard may stand only at the start or the end.`);
+      const st = /^[*%]/.test(raw), en = raw.length > 1 && /[*%]$/.test(raw), low = core.toLowerCase(), f = r => { const v = trimEnd(String(a.ev(r))).toLowerCase(); return (st && en ? v.includes(low) : st ? v.endsWith(low) : en ? v.startsWith(low) : v === low) !== neg; };
+      return leaf(f, r => `${V(a.ev(r))} ${neg ? 'NOT ' : ''}LIKE ${p.txt}`);
+    }
+    if (is('IN')) {
+      i++; need('('); const xs = []; do { const x = operand(); if (!x.lit) err('IN needs a list of fixed values.'); xs.push(pair(a, x)[1]); } while (is(',') && ++i); need(')');
+      return leaf(r => xs.some(x => eq(a.ev(r), x.ev(r)) === 0) !== neg, r => `${V(a.ev(r))} ${neg ? 'NOT ' : ''}IN (${xs.map(x => x.txt).join(', ')})`);
+    }
+    if (is('IS')) { i++; let n = false; if (is('NOT')) { n = true; i++; } need('NULL'); return leaf(() => n, r => `${V(a.ev(r))} IS ${n ? 'NOT ' : ''}NULL`); }
+    const o = t(); if (!['=', '<>', '<', '<=', '>', '>='].includes(o.u)) err(`a comparison such as = or > is expected after ${a.txt}.`); i++; if (o.u === '=' && is('=')) err('write one = , not ==.');
+    const [l, b] = pair(a, operand());
+    const f = r => { const c = eq(l.ev(r), b.ev(r)); return { '=': c === 0, '<>': c !== 0, '<': c < 0, '<=': c <= 0, '>': c > 0, '>=': c >= 0 }[o.u]; };
+    return leaf(f, r => `${V(l.ev(r))} ${o.u} ${V(b.ev(r))}`);
+  };
+  const toNum = x => x.lit && x.ty === 'string' && /^\s*-?\d{1,9}\s*$/.test(x.ev()) ? { ...x, ty: 'number', ev: () => +x.ev() } : x; // '8' beside a number counts as 8
+  const pair = (a, b) => { if (a.ty !== b.ty) { a = toNum(a); b = toNum(b); } if (a.ty !== b.ty) mix(); return [a, b]; };
+  const eq = (x, y) => typeof x === 'string' ? cmpText(x, y) : x - y, mix = () => err('compare numbers with numbers, and Name with a text in single quotes.');
+  const chain = (w, next) => () => { let a = next(); while (is(w)) { i++; const l = a, r = next(); a = { ev: x => w === 'AND' ? l.ev(x) && r.ev(x) : l.ev(x) || r.ev(x), say: x => `${l.say(x)} ${w} ${r.say(x)}` }; } return a; };
+  const or = chain('OR', chain('AND', test));
+  if (!ts.length) return null; const a = or(); if (i < ts.length) err(`AND or OR is expected before ${t().t}.`); return a;
+}
+function sorter(src) {
+  if (!src.trim()) return [];
+  return src.split(',').map(p => { const m = /^\s*\[?(\w+)\]?(?:\s+(asc|desc))?\s*$/i.exec(p); if (!m) throw Error(`Sort: write column names, each with ASC or DESC after it if you like. This part cannot be read: ${p.trim().slice(0, 40) || '(empty)'}`); const c = col(m[1]); if (c < 0) throw Error(`IndexOutOfRangeException: Cannot find column ${m[1].slice(0, 40)}.`); return { c, d: /desc/i.test(m[2] || '') ? -1 : 1 }; });
+}
+function lines(src) {
+  return src.split('\n').map((t, i) => ({ t: t.replace(/\/\/.*/, '').trim(), i })).filter(r => r.t).map(({ t, i }) => {
+    const bad = m => { throw Error(`Line ${i + 1}: ${m}`); }; let m;
+    const val = (c, x) => { x = x.trim(); if (c === 1) { const q = /^"([A-Za-z ]{1,15})"$/.exec(x); return q ? q[1] : bad('Name must be 1 to 15 English letters in double quotes.'); } return /^\d{1,7}[mM]?$/.test(x) && (c === 3 || !/m/i.test(x)) ? parseInt(x, 10) : bad(`${COLS[c]} must be a whole number${c === 3 ? ' such as 500m' : ''}.`); };
+    const cc = n => { const c = col(n); return c < 0 ? bad(`the table has no column ${n.slice(0, 30)}.`) : c === 0 ? bad('this page does not change StudentId.') : c; };
+    if ((m = /^view\s*\[\s*(\d{1,2})\s*\]\s*\[\s*"(\w+)"\s*\]\s*=\s*([^;]+);$/.exec(t))) { const c = cc(m[2]); return { k: 'v', n: +m[1], c, v: val(c, m[3]), src: t }; }
+    if ((m = /^st\s*\.\s*Rows\s*\.\s*Find\s*\(\s*(\d{1,4})\s*\)\s*\[\s*"(\w+)"\s*\]\s*=\s*([^;]+);$/.exec(t))) { const c = cc(m[2]); return { k: 's', id: +m[1], c, v: val(c, m[3]), src: t }; }
+    if ((m = /^st\s*\.\s*Rows\s*\.\s*Find\s*\(\s*(\d{1,4})\s*\)\s*\.\s*Delete\s*\(\s*\)\s*;$/.exec(t))) return { k: 'd', id: +m[1], src: t };
+    if ((m = /^st\s*\.\s*Rows\s*\.\s*Add\s*\(([^;]*)\)\s*;$/.exec(t))) { const a = m[1].split(','); if (a.length !== 5) bad(`Rows.Add needs 5 values here: ${COLS.join(', ')}.`); return { k: 'a', v: a.map((x, c) => val(c, x)), src: t }; }
+    bad('this page cannot read this line. Look at the examples below the button.');
+  });
+}
+const STATE = { CurrentRows: r => r.s !== 'Deleted', Unchanged: r => r.s === 'Unchanged', Added: r => r.s === 'Added', ModifiedCurrent: r => r.s === 'Modified', Deleted: r => r.s === 'Deleted' };
+function run(fsrc, ssrc, rsf, src) {
+  const f = filter(fsrc), so = sorter(ssrc), ls = lines(src); if (ls.length > 8) throw Error('Use at most 8 lines here.');
+  const rows = DATA(), fs = [], lit = x => '"' + x.replace(/\s+/g, ' ').trim().replace(/"/g, '\\"') + '"';
+  const code = ['DataView view = new DataView(st);', `view.RowFilter = ${lit(fsrc)};`, `view.Sort = ${lit(ssrc)};`, `view.RowStateFilter = DataViewRowState.${rsf};`, '// the view shows its rows here', ...ls.map(l => l.src)];
+  // the version a row shows: a deleted row has only its original values
+  const val = r => r.s === 'Deleted' ? r.o : r.c;
+  const ok = r => STATE[rsf](r) && (!f || f.ev(val(r)));
+  const view = () => rows.filter(ok).sort((a, b) => { for (const { c, d } of so) { const x = val(a)[c], y = val(b)[c], z = typeof x === 'string' ? cmpText(x, y) : x - y; if (z) return z * d; } return rows.indexOf(a) - rows.indexOf(b); });
+  const add = (line, msg, kind, hot, mark, v) => fs.push({ code, line, msg, kind, rows: rows.map(r => ({ v: [...val(r)], s: r.s, hot: r === hot, m: mark ? mark(r) : ok(r) })), view: (v || view()).map(r => [...val(r)]) });
+  const done = new Set(), so2 = so.map(x => `${COLS[x.c]}${x.d < 0 ? ' descending' : ''}`).join(', then ');
+  add(undefined, 'The table has 4 rows. Decide which rows the view shows, and in which order. Then press Step.', '', null, () => null, []);
+  rows.forEach(r => {
+    done.add(r); const st = STATE[rsf](r), say = f && esc(f.say(val(r)));
+    add(1, `<b>${r.c[1]}:</b> ${!st ? `the state is ${r.s}, but the view wants ${rsf}. Not in the view.` : f ? `${say}. ${ok(r) ? '<b>In the view.</b>' : 'Not in the view.'}` : 'there is no filter, so the row is <b>in the view</b>.'}`, ok(r) ? 'ok' : '', r, x => done.has(x) ? ok(x) : null, rows.filter(x => done.has(x) && ok(x)));
+  });
+  add(2, so.length ? `The rows are put in order by <b>${so2}</b>. The table itself keeps its order.` : '<code>Sort</code> is empty, so the view keeps the order of the table.');
+  add(4, `<code>view.Count</code> is <b>${view().length}</b>. <code>view[0]</code> is ${view().length ? `the row of ${esc(val(view()[0])[1])}` : 'not possible: the view is empty'}.`);
+  for (let i = 0; i < ls.length; i++) {
+    const l = ls[i], L = 5 + i, fail = t => { add(L, `<b>${t}</b> The program stops here.`, 'bad'); return fs; }; let r;
+    const was = view();
+    if (l.k === 'a') { if (rows.some(x => x.s !== 'Deleted' && x.c[0] === l.v[0])) return fail(`ConstraintException: Column 'StudentId' is constrained to be unique.  Value '${l.v[0]}' is already present.`); if (![1, 2].includes(l.v[4])) return fail(`InvalidConstraintException: there is no department ${l.v[4]}.`); r = { c: l.v, o: null, s: 'Added' }; rows.push(r); }
+    else {
+      if (l.k === 'v') { r = was[l.n]; if (!r) return fail(`IndexOutOfRangeException: the view has ${was.length} row${was.length === 1 ? '' : 's'}, so view[${l.n}] does not exist.`); if (r.s === 'Deleted') return fail(`DataException: Cannot set ${COLS[l.c]}. This is a deleted row, and a deleted row cannot be changed.`); }
+      else { r = rows.find(x => x.s !== 'Deleted' && x.c[0] === l.id); if (!r) return fail(`NullReferenceException: Find(${l.id}) gives null.`); }
+      if (l.k === 'd') { if (r.s === 'Added') rows.splice(rows.indexOf(r), 1); else { r.o = r.s === 'Unchanged' ? r.c : r.o; r.s = 'Deleted'; } }
+      else { if (l.c === 4 && ![1, 2].includes(l.v)) return fail(`InvalidConstraintException: there is no department ${l.v}.`); if (r.s === 'Unchanged') { r.o = r.c; r.s = 'Modified'; } r.c = [...r.c]; r.c[l.c] = l.v; }
+    }
+    const now = view(), a = was.indexOf(r), b = now.indexOf(r), n = esc((r.c)[1]);
+    const what = l.k === 'd' ? `${n} is deleted.` : l.k === 'a' ? `${n} is added to the table.` : `${l.k === 'v' ? `<code>view[${l.n}]</code> is the row of ${n}. The change goes to the <b>table</b>: ` : `${n}: `}${COLS[l.c]} is now ${esc(l.v)}.`;
+    add(L, `${what} ${a < 0 && b >= 0 ? `The row now belongs to the view and <b>appears</b> at index ${b}.` : a >= 0 && b < 0 ? 'The row no longer belongs to the view and <b>leaves it at once</b>.' : a >= 0 && a !== b ? `It moves from index ${a} to index ${b}.` : b >= 0 ? 'It stays at the same place in the view.' : 'The view does not show this row, before or after.'} <code>view.Count</code> = ${now.length}.`, 'ok', r);
+  }
+  return fs;
+}
+function begin() { $('err').textContent = ''; try { load(run($('flt').value, $('srt').value, $('rsf').value, $('src').value)); return true; } catch (e) { if (e.constructor !== Error) throw e; $('err').textContent = e.message; return false; } }
+function draw(f) {
+  $('mem').innerHTML = f.rows.map(r => `<tr class="${r.hot ? 'hot' : ''}${r.s === 'Deleted' ? ' gone' : ''}">${r.v.map(v => `<td>${esc(v)}</td>`).join('')}<td class="${r.m ? 'yes' : 'no'}">${r.m === null ? '?' : r.m ? '✓ yes' : 'no'}${r.s === 'Unchanged' ? '' : `<br><small>${r.s}</small>`}</td></tr>`).join('');
+  $('cnt').textContent = `Count = ${f.view.length}`;
+  $('view').innerHTML = f.view.map((v, i) => `<li><small>[${i}]</small><span>${esc(v[1])}, Rs. ${v[3]}</span></li>`).join('') || '<li class="none">no rows</li>';
+}
+$('ex').innerHTML = Object.keys(EX).map(k => `<option>${esc(k)}</option>`).join('');
+function reset() { const e = EX[$('ex').value]; ['flt', 'srt', 'rsf', 'src'].forEach((id, i) => { $(id).value = e[i]; }); begin(); }
+$('ex').onchange = reset; $('rsf').onchange = begin; $('bStart').onclick = () => { if (begin()) toStage(); };
+reset();
+
+window.dv = a => { try { const f = run(...a); return f.slice(6).map(x => x.kind === 'bad' ? '!' + /<b>(\w+):/.exec(x.msg)[1] : x.view.map(v => v.join(',')).join(' ')).join('\n'); } catch (e) { return 'ERR ' + e.message; } };
+window.selfTest = async () => {
+  const end = () => { while (at < frames.length - 1) $('bStep').click(); return names(); }, names = () => [...$('view').querySelectorAll('span')].map(x => x.textContent).join('; ');
+  const pick = k => { $('ex').value = Object.keys(EX).find(x => x.startsWith(k)); $('ex').onchange(); };
+  const go1 = (f, s = '', l = '') => { $('flt').value = f; $('srt').value = s; $('src').value = l; $('bStart').click(); return $('err').textContent || end(); };
+  pick('Listing 6.21: deb'); for (let i = 0; i < 6; i++) $('bStep').click(); same(names(), 'Sita, Rs. 12000; Bikash, Rs. 7500; Asha, Rs. 5000', 'Debtors (3)');
+  same(end(), 'Bikash, Rs. 7500; Asha, Rs. 5000', 'Debtors now (2)'); same(frames[at].rows[0].v[3], 0, 'Table: Sita owes 0');
+  pick('Listing 6.21: del'); same(end(), 'Bikash, Rs. 7500', 'Deleted (1)'); pick('BCA'); same(end(), 'Bikash, Rs. 7500; Sita, Rs. 12000', 'Try 6.6');
+  pick('Semester'); same(end(), 'Asha, Rs. 5000; Ram, Rs. 0; Sita, Rs. 12000', 'check 1'); same(go1('Semester = 6 OR Semester = 8', 'Name'), 'Asha, Rs. 5000; Ram, Rs. 0; Sita, Rs. 12000', 'check 1, with OR');
+  go1('Due > 0', '', 'st.Rows.Find(2)["Due"] = 100m;'); same($('cnt').textContent, 'Count = 4', 'ConcepTest 4');
+  same(go1('Semester = 8', 'Due', 'view[0]["Due"] = 20000m;'), 'Sita, Rs. 12000; Asha, Rs. 20000', 'callout: Asha moves to index 1'); same(/from index 0 to index 1/.test($('msg').textContent), true, 'callout message');
+  same(go1("name like '%a'"), 'Sita, Rs. 12000; Asha, Rs. 5000', 'ends with a'); same(go1("Name = 'Sita '"), 'Sita, Rs. 12000', 'spaces at the end do not count'); same(go1("Semester = '6'"), 'Ram, Rs. 0', 'a number in quotes'); same(go1('Due > 99999'), '', 'empty view'); go1('Due > 99999', '', 'view[0]["Due"] = 1m;'); same(/IndexOutOfRange/.test($('msg').textContent), true, 'view[0] of an empty view');
+  same(go1('Name = Sita'), 'EvaluateException: Cannot find column [Sita]. If Sita is a text, put it in single quotes.', 'missing quotes'); same(go1('Due > 0', 'Dues'), 'IndexOutOfRangeException: Cannot find column Dues.', 'bad sort'); same(/not complete/.test(go1('Due >')), true, 'half a filter'); same(/one = /.test(go1('Due == 0')), true, '==');
+  same(/invalid/.test(go1("Name LIKE 'S%a'")), true, 'wildcard in the middle'); go1("Name <> '<img src=x>'"); same(document.querySelectorAll('main img').length, 0, 'markup is text');
+  $('ex').selectedIndex = 0; reset();
+};
+}
+</script>
+</body>
+</html>

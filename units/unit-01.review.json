@@ -1,0 +1,37 @@
+{
+  "unit": 1,
+  "verdict": "PASS",
+  "score": 8.9,
+  "criteria": {"accuracy": 9, "coverage": 9, "clarity": 9, "active_learning": 8, "examples_visuals": 9, "exam_readiness": 9},
+  "verify_script": "exit 0 (12 checks: FeeLib CS3001/CS3002 and their removal with int, HelloCs/HelloVb, CtsDemo/CtsDemoVb, TryTypes, GradeApp using VB GradeLib, LibraryTour C#/VB, IL listing of Main, Q6, arithmetic and dates). Independently rechecked: 2025-01-01 + 100 days = 2025-04-11; (72+65+90+81)/4 = 77; 2^31-1 = 2147483647; sqrt(144) = 12. Lint: 0 errors, 0 warnings (length 160%, info only). All six mermaid figures render with mmdc; numbering is 1.1-1.6 in order with no gaps, and the in-text references (Figure 1.3 in 1.3 and Q11, Figure 1.4 in Q7) point to the right diagrams. Round-1 fixes confirmed: the 'Shared libraries' row now describes the shared runtime correctly; Q10 now asks about 'every .NET language, including the VB.NET team', and its model answer says modern VB.NET has UInteger/ULong; the verifier row and Q12 say 'strictly enforced for code that is not fully trusted'; the IL notes explain hidebysig and nop; Q11 has GC and File.ReadAllText examples.",
+  "issues": [
+    {
+      "severity": "minor",
+      "location": "Answers, Practice Q8 model answer, paragraph 3 ('compiled for \"Any CPU\"')",
+      "problem": "'Any CPU' is used in a model answer but is never taught in the body. style_notes allow model answers to use only facts taught in the unit. Section 1.3 says only that 'one assembly runs on a 32-bit or 64-bit PC', which is true only for the default Any CPU platform target.",
+      "fix": "In 1.3, after 'so one assembly runs on a 32-bit or 64-bit PC', add '(with the default platform target, Any CPU)'. Or remove the phrase 'compiled for \"Any CPU\"' from the Q8 model answer."
+    },
+    {
+      "severity": "minor",
+      "location": "Answers, 1.3 check-yourself Q2",
+      "problem": "The answer says the manifest holds 'name, version, culture, files and the other assemblies it depends on'. The body definition gives only name, version and dependencies, so 'culture' and 'files' are untaught.",
+      "fix": "Either add 'culture' to the manifest definition in 1.3, or shorten the answer to 'its name, version and the other assemblies it depends on'."
+    },
+    {
+      "severity": "minor",
+      "location": "Figures 1.1, 1.2, 1.5 and 1.6",
+      "problem": "These figures are never named in the text, so a student reading the prose does not know when to look at them. Numbering itself is correct.",
+      "fix": "Add one short pointer before each figure, for example: 'Figure 1.5 shows how the three fit together.' before the 1.5 diagram, and 'Figure 1.6 shows some of these namespaces.' before the 1.6 diagram."
+    },
+    {
+      "severity": "minor",
+      "location": "Whole unit (lint length 160% of 3600 words)",
+      "problem": "Still long for a 4-hour unit, although it is shorter than in round 1 and most of the extra length is side-by-side VB code required by style_notes and answer text.",
+      "fix": "No change required. If you want to trim it, start with the Connections paragraph (keep only the Unit 2/5/6/7 links) and the 'Why companies choose .NET' list."
+    }
+  ],
+  "strengths": [
+    "All round-1 issues are fixed. No remaining factual errors found in the version/date claims, the CTS keyword table, the CLS rules, the GAC path or the C# 7.3/VB.NET code, and every output shown matches a real run.",
+    "The VB.NET library used from C# (GradeLib/GradeApp) and the FeeLib CLS warnings make CTS/CLS concrete and match the exam's favourite long question."
+  ]
+}

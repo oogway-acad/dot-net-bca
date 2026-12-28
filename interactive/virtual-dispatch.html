@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which method runs? virtual, override and new</title>
+<meta name="description" content="Choose the variable's type, the object's type and the keyword in each class. Follow the compiler and the CLR as they choose the method that runs.">
+<meta name="topic" content="4.4">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.err, .msg { overflow-wrap: anywhere; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+.sim { font-size: 13px; color: var(--warn); margin: 4px 0 0; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); margin-bottom: 8px; cursor: pointer; }
+.chk input { margin: 4px 0 0; flex: none; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { flex: 1 1 auto; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 150px; overflow-y: auto; } }
+.chain { display: grid; gap: 0; }
+.cls { border: 2px solid var(--line); border-radius: 10px; padding: 7px 11px; background: var(--bg); position: relative; }
+.cls + .cls { margin-top: 26px; }
+.cls + .cls::before { content: "▲ inherits from"; position: absolute; top: -23px; left: 24px; font-size: 13px; color: var(--muted); }
+.cls b { font: 700 15px ui-monospace, monospace; }
+.cls .m { font: 14px/1.5 ui-monospace, monospace; display: block; overflow-wrap: anywhere; }
+.cls .m.none { color: var(--muted); }
+.cls .tags { float: right; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 62%; }
+.cls .tags span { font-size: 12px; border-radius: 6px; padding: 1px 7px; border: 1px solid var(--accent); color: var(--accent); background: var(--panel); }
+.cls .tags span.o { border-color: var(--warn); color: var(--warn); }
+.cls.look { background: var(--hl); border-color: var(--warn); }
+.cls.found { border-color: var(--accent); background: var(--accent-soft); }
+.cls.run { background: var(--ok-soft); border-color: var(--ok); }
+.cls.bad { background: var(--bad-soft); border-color: var(--bad); }
+.who { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.who span { border: 2px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: 14px; }
+.who span.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Which method runs?</h1>
+  <p>First the compiler looks at the type of the <b>variable</b>. If the method is virtual, the CLR then looks at the <b>object</b>.</p>
+  <p class="sim">Simulation: this page imitates .NET in the browser. No real C# program runs here.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Classes</h2>
+    <div class="field"><label for="ex">Start from</label><select id="ex"></select></div>
+    <div id="kw"></div>
+    <h2>The call</h2>
+    <div class="field"><label for="vt">Type of the variable p</label><select id="vt"></select></div>
+    <div class="field"><label for="ot">Type of the object (after new)</label><select id="ot"></select></div>
+    <p class="hint">Every change starts again from step 0. <code>(nothing)</code> means a method without <code>override</code> or <code>new</code>.</p>
+  </section>
+
+  <section class="panel stage" aria-label="How the method is chosen">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div class="who" id="who"></div>
+    <div class="two">
+      <div><h2>Classes</h2><div class="chain" id="chain"></div></div>
+      <div><h2>Code</h2><pre id="code" tabindex="0" aria-label="C# code"></pre>
+        <h2>Output</h2><pre class="out" id="out" tabindex="0" aria-label="Output"></pre></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+
+const EX = {
+  'Listing 4.6: Ring()': { c: ['Phone', 'SmartPhone'], m: 'Ring', txt: ['Ring ring', 'Plays a song'], kw: ['virtual', 'override'] },
+  'Listing 4.6: Kind()': { c: ['Phone', 'SmartPhone'], m: 'Kind', txt: ['Basic phone', 'Smart phone'], kw: ['', 'new'] },
+  'Listing 4.5: Describe()': { c: ['Person', 'Student', 'Intern'], m: 'Describe', txt: ['Asha', ', roll 21', ', at Koshi Software'], base: true, kw: ['virtual', 'override', 'override'] },
+};
+let E;
+const an = w => (/^[AEIOU]/.test(w) ? 'an ' : 'a ') + w;
+// kw[i]: 'virtual' | '' | 'override' | 'new' | 'none' (not declared)
+function dispatch(E, kw, vt, ot) {
+  const { c, m, txt } = E, sig = i => `'${c[i]}.${m}()'`, has = i => kw[i] !== 'none';
+  const above = i => { for (let k = i - 1; k >= 0; k--) if (has(k)) return k; return -1; };
+  const code = [], at = [];
+  c.forEach((n, i) => {
+    code.push(`class ${n}${i ? ' : ' + c[i - 1] : ''}`, '{'); at[i] = code.length;
+    if (has(i)) code.push(`    public ${kw[i] ? kw[i] + ' ' : ''}string ${m}()`, `    { return ${E.base && i ? `base.${m}() + "${txt[i]}"` : `"${txt[i]}"`}; }`);
+    code.push('}');
+  });
+  code.push(`${c[vt]} p = new ${c[ot]}();`, `Console.WriteLine(p.${m}());`);
+  const mkL = code.length - 2, callL = code.length - 1, fs = []; let out = '', phase = 0;
+  const add = (msg, kind, line, mark = {}) => fs.push({ msg, kind, line, code, mark, out, phase, kw, vt, ot, E });
+  const value = i => (E.base && i ? value(above(i)) : '') + txt[i];
+  add(`The variable <code>p</code> has the type <b>${c[vt]}</b>, the object is <b>${an(c[ot])}</b>. Which version of <code>${m}</code> runs? Decide, then press Step.`, '', undefined);
+  phase = 1;
+  for (let i = 1; i < c.length; i++) {
+    if (!has(i)) continue; const a = above(i), virt = kw[a] === 'virtual' || kw[a] === 'override';
+    if (kw[i] === 'override' && !virt) { add(`<b>The program does not compile.</b> error CS0506: ${sig(i)}: cannot override inherited member ${sig(a)} because it is not marked virtual, abstract, or override`, 'bad', at[i], { [i]: 'bad' }); return { fs, err: 'CS0506' }; }
+    if (kw[i] === '') add(`The compiler gives a <b>warning</b>, and the program still builds. ${virt ? `warning CS0114: ${sig(i)} hides inherited member ${sig(a)}. To make the current member override that implementation, add the override keyword. Otherwise add the new keyword.` : `warning CS0108: ${sig(i)} hides inherited member ${sig(a)}. Use the new keyword if hiding was intended.`}`, 'warn', at[i], { [i]: 'look' });
+  }
+  if (ot < vt) { add(`<b>The program does not compile.</b> error CS0266: Cannot implicitly convert type '${c[ot]}' to '${c[vt]}'. An explicit conversion exists (are you missing a cast?) A <code>${c[ot]}</code> object is not always ${an(c[vt])}.`, 'bad', mkL, { [vt]: 'bad' }); return { fs, err: 'CS0266' }; }
+  let i = vt;
+  for (;; i--) {
+    if (!has(i)) add(`<b>Compile time.</b> The variable's type is ${c[vt]}, so the search starts ${i === vt ? 'there' : 'there and goes up'}. <code>${c[i]}</code> does not declare <code>${m}</code>. Look in its base class.`, '', callL, { [i]: 'look' });
+    else if (kw[i] === 'override') add(`<b>Compile time.</b> <code>${c[i]}</code> has an <code>override</code>. It is not a new method, only another version of a method from above. Go up to the class that introduced it.`, '', callL, { [i]: 'look' });
+    else break;
+  }
+  const decl = i;
+  if (kw[decl] !== 'virtual') {
+    out = value(decl) + '\n'; add(`<b>Compile time.</b> <code>${c[decl]}.${m}</code> is <b>not virtual</b>. The compiler decides now, from the variable's type, and never looks at the object.`, 'warn', callL, { [decl]: 'found' });
+    const other = c.slice(decl + 1, ot + 1).some((_, k) => has(decl + 1 + k));
+    phase = 2; add(`<b>${c[decl]}.${m}()</b> runs${decl === ot ? '' : `, although the object is ${an(c[ot])}`}. ${other ? 'The other version is hidden, not replaced.' : 'This object has no other version.'}`, 'ok', at[decl], { [decl]: 'run' }); fs.at(-2).out = '';
+    return { fs, run: decl, out: out.trim() };
+  }
+  add(`<b>Compile time.</b> <code>${c[decl]}.${m}</code> is <b>virtual</b>. The compiler leaves the choice open: the CLR must look at the object.`, '', callL, { [decl]: 'found' });
+  phase = 2; let lim = decl; // the last override in this family, counted from the declaration down to the object
+  for (let k = decl + 1; k <= ot; k++) { if (kw[k] === 'override') lim = k; else if (has(k)) break; }
+  for (let k = ot; k > lim; k--) add(`<b>Run time.</b> The object is ${an(c[ot])}. ${!has(k) ? `<code>${c[k]}</code> has no version of its own.` : kw[k] === 'override' ? `The override in <code>${c[k]}</code> belongs to the hiding method above it, not to this one.` : `The <code>${m}</code> of <code>${c[k]}</code> only <b>hides</b> the virtual method, it does not override it. It does not count.`} Look one class up.`, '', callL, { [decl]: 'found', [k]: 'look' });
+  out = value(lim) + '\n';
+  add(`<b>Run time.</b> The most derived ${lim === decl ? 'version is the original one' : 'override'} for this object is in <code>${c[lim]}</code>, so <b>${c[lim]}.${m}()</b> runs.${E.base && lim ? ` Each <code>base.${m}()</code> adds the text of the class above.` : ''}`, 'ok', at[lim], { [lim]: 'run' });
+  return { fs, run: lim, out: out.trim() };
+}
+function draw(f) {
+  const { c, m } = f.E;
+  $('who').innerHTML = ['Your question', 'Compile time: the variable', 'Run time: the object'].map((s, i) => `<span class="${i === f.phase ? 'on' : ''}">${s}</span>`).join('');
+  $('chain').innerHTML = c.map((n, i) => `<div class="cls ${f.mark[i] || ''}"><span class="tags">${i === f.vt ? '<span>type of p</span>' : ''}${i === f.ot ? '<span class="o">the object</span>' : ''}</span><b>${n}</b><span class="m${f.kw[i] === 'none' ? ' none' : ''}">${f.kw[i] === 'none' ? `no ${m}() here` : `${f.kw[i] ? f.kw[i] + ' ' : ''}${m}()${f.mark[i] === 'run' ? '  ◄ runs' : ''}`}</span></div>`).join('');
+  $('out').textContent = f.out;
+}
+function kws() { return E.c.map((_, i) => $('k' + i).value); }
+function begin() { load(dispatch(E, kws(), +$('vt').value, +$('ot').value).fs); }
+$('ex').innerHTML = Object.keys(EX).map(k => `<option>${k}</option>`).join('');
+function reset() {
+  E = EX[$('ex').value];
+  const opt = (l, sel) => l.map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${t}</option>`).join('');
+  $('kw').innerHTML = E.c.map((n, i) => `<div class="field"><label for="k${i}">${n}.${E.m}() is marked</label><select id="k${i}">${opt(i ? [['override', 'override'], ['new', 'new'], ['', '(nothing)'], ['none', 'not declared in this class']] : [['virtual', 'virtual'], ['', '(nothing)']], E.kw[i])}</select></div>`).join('');
+  const last = E.c.length - 1;
+  $('vt').innerHTML = opt(E.c.map((n, i) => [String(i), n]), '0'); $('ot').innerHTML = opt(E.c.map((n, i) => [String(i), n]), String(last));
+  E.c.forEach((_, i) => $('k' + i).onchange = begin); begin();
+}
+$('ex').onchange = reset; $('vt').onchange = $('ot').onchange = begin;
+reset();
+
+window.vd = ([kw, vt, ot]) => { const r = dispatch(EX['Listing 4.5: Describe()'], kw, vt, ot); return r.err || r.out; };
+window.selfTest = async () => {
+  const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); };
+  const end = () => { while (at < frames.length - 1) $('bStep').click(); return $('out').textContent.trim() || /CS\d+/.exec($('msg').textContent)[0]; };
+  const pick = k => { set('ex', Object.keys(EX).find(x => x.includes(k))); };
+  pick('Ring'); same(end(), 'Plays a song', 'p.Ring()'); set('vt', 1); same(end(), 'Plays a song', 's.Ring()');
+  pick('Kind'); same(end(), 'Basic phone', 'p.Kind()'); set('vt', 1); same(end(), 'Smart phone', 's.Kind()');
+  pick('Kind'); set('k0', 'virtual'); set('k1', 'override'); same(end(), 'Smart phone', 'check 2 of 4.4');
+  pick('Describe'); same(end(), 'Asha, roll 21, at Koshi Software', 'Listing 4.5');
+  set('k2', 'new'); same(end(), 'Asha, roll 21', 'callout: Intern hides'); set('vt', 2); same(end(), 'Asha, roll 21, at Koshi Software', 'callout: through Intern');
+  pick('Describe'); set('k2', 'none'); same(end(), 'Asha, roll 21', 'nearest version above');
+  set('vt', 1); set('ot', 0); same(end(), 'CS0266', 'Person is not always a Student');
+  pick('Kind'); set('k1', 'override'); same(end(), 'CS0506', 'override without virtual'); set('k1', ''); same(end(), 'Basic phone', 'no keyword'); same(frames.some(f => /CS0108/.test(f.msg)), true, 'hiding warning');
+  $('ex').selectedIndex = 0; reset();
+};
+}
+</script>
+</body>
+</html>

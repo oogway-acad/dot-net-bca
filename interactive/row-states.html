@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RowState: what will Update send?</title>
+<meta name="description" content="Add, change, delete and remove rows of the Student table. Watch RowState, the original and current values, and the commands that Update sends to the database.">
+<meta name="topic" content="6.5">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.err, .msg { overflow-wrap: anywhere; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+.sim { font-size: 13px; color: var(--warn); margin: 4px 0 0; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); margin-bottom: 8px; cursor: pointer; }
+.chk input { margin: 4px 0 0; flex: none; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { flex: 1 1 auto; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 150px; overflow-y: auto; } }
+table.d { font: 13.5px/1.35 ui-monospace, monospace; table-layout: auto; }
+table.d th { font: 600 12.5px system-ui, sans-serif; color: var(--muted); padding-right: 6px; }
+table.d td { padding: 5px 6px 5px 0; vertical-align: top; overflow-wrap: anywhere; }
+table.d td:nth-child(2) { min-width: 56px; }
+table.d del { display: block; color: var(--muted); }
+table.d tr.hot td { background: var(--hl); }
+table.d tr.gone td { color: var(--muted); }
+table.d tr.gone td:not(:last-child) { text-decoration: line-through; }
+.st { display: inline-block; border-radius: 6px; padding: 1px 6px; border: 1px solid var(--line); font-size: 13px; }
+.st.Added { background: var(--ok-soft); border-color: var(--ok); } .st.Modified { background: var(--warn-soft); border-color: var(--warn); } .st.Deleted { background: var(--bad-soft); border-color: var(--bad); }
+.sends { display: block; font-size: 12px; color: var(--ink); }
+.log { min-height: 24px; } .log li { overflow-wrap: anywhere; } .log .e { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>RowState: what will Update send?</h1>
+  <p>Each row of a DataTable remembers what happened to it. <code>Update</code> turns that memory into SQL commands.</p>
+  <p class="sim">Simulation: the database on this page is not a real SQL Server. The DataTable follows the rules of .NET.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Program</h2>
+    <div class="field"><label for="ex">Example</label><select id="ex"></select></div>
+    <div class="field"><label for="src">Lines after <code>st = …Tables["Student"]</code></label>
+      <textarea id="src" rows="8" style="width:100%" spellcheck="false" autocapitalize="off"></textarea></div>
+    <div class="field"><label for="tpl">Add a line at the end</label><select id="tpl"></select></div>
+    <button id="bStart" class="primary wide">Use these lines</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">Columns: StudentId, Name, Semester, Due, DeptId. The departments are 1 (BCA) and 2 (BBA). <code>Db.SetDue</code> is not real .NET: it plays a colleague who changes the database.</p>
+  </section>
+
+  <section class="panel stage" aria-label="Table and database">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div class="two">
+      <div><h2>DataTable st (memory)</h2><table class="d"><thead><tr><th>Id</th><th>Name</th><th>Sem</th><th>Due</th><th>Dept</th><th>RowState</th></tr></thead><tbody id="mem"></tbody></table>
+        <dl class="state" style="margin-top:10px"><dt>st.Rows.Count</dt><dd id="nRows"></dd><dt>rows to save</dt><dd id="nSave"></dd><dt>Update returned</dt><dd id="nRet"></dd></dl></div>
+      <div><h2>Table in the database</h2><table class="d"><thead><tr><th>Id</th><th>Name</th><th>Sem</th><th>Due</th><th>Dept</th></tr></thead><tbody id="db"></tbody></table>
+        <h2>Commands that reached it</h2><ol class="log" id="log"></ol></div>
+    </div>
+    <h2>Code running</h2><pre id="code" tabindex="0" aria-label="C# code"></pre>
+    <p class="hint">A crossed-out value above another is the <b>original</b> value; the lower one is the <b>current</b> value.</p>
+  </section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+
+const COLS = ['StudentId', 'Name', 'Semester', 'Due', 'DeptId'];
+const DATA = () => [[1, 'Sita', 8, 12000, 1], [2, 'Ram', 6, 0, 1], [3, 'Asha', 8, 5000, 2], [4, 'Bikash', 4, 7500, 1]];
+const EX = {
+  'Listing 6.17: three changes, then Update': 'st.Rows.Add(5, "Gita", 2, 8000m, 2);\nst.Rows.Find(2)["Due"] = 1500m;\nst.Rows.Find(4).Delete();\nadapter.Update(st);',
+  'Listing 6.17: three changes, then undo': 'st.Rows.Add(5, "Gita", 2, 8000m, 2);\nst.Rows.Find(2)["Due"] = 1500m;\nst.Rows.Find(4).Delete();\nst.RejectChanges();',
+  'Trap 1: AcceptChanges before Update': 'st.Rows.Find(1)["Due"] = 7000m;\nst.AcceptChanges();\nadapter.Update(st);',
+  'Trap 2: Remove instead of Delete': 'st.Rows.Remove(st.Rows.Find(4));\nadapter.Update(st);',
+  'Predict the states (your turn)': 'st.Rows.Add(6, "Nima", 1, 0m, 1);\nst.Rows.Find(6)["Due"] = 500m;\nst.Rows.Find(3)["Semester"] = 7;\nst.Rows.Find(3).Delete();\nst.Rows.Find(2).Delete();\nadapter.Update(st);',
+  'A colleague was faster': 'st.Rows.Find(2)["Due"] = 1500m;\nDb.SetDue(2, 900m);\nadapter.Update(st);',
+};
+const TPL = ['st.Rows.Add(6, "Nima", 1, 0m, 1);', 'st.Rows.Find(3)["Due"] = 100m;', 'st.Rows.Find(3).Delete();', 'st.Rows.Remove(st.Rows.Find(3));', 'st.AcceptChanges();', 'st.RejectChanges();', 'adapter.Update(st);', 'Db.SetDue(2, 900m);'];
+
+function value(col, t, bad) {
+  t = t.trim();
+  if (col === 'Name') { const m = /^"([^"\\]{1,15})"$/.exec(t); return m ? m[1] : bad('Name must be a text in double quotes with 1 to 15 characters.'); }
+  if (col === 'Due') return /^\d{1,7}[mM]?$/.test(t) ? parseInt(t, 10) : bad('Due must be a whole amount such as 500m.');
+  return /^\d{1,4}$/.test(t) ? +t : bad(`${col} must be a whole number from 0 to 9999.`);
+}
+function parse(src) {
+  const rows = src.split('\n').map((t, i) => ({ t: t.replace(/\/\/.*/, '').trim(), i })).filter(r => r.t);
+  if (!rows.length) throw Error('Write at least one line.'); if (rows.length > 15) throw Error('Use at most 15 lines here.');
+  return rows.map(({ t, i }) => {
+    const bad = m => { throw Error(`Line ${i + 1}: ${m}`); }; let m;
+    if (!/;$/.test(t)) bad('a ; is missing at the end.');
+    const s = t.slice(0, -1).trim(), F = 'st\\s*\\.\\s*Rows\\s*\\.\\s*Find\\s*\\(\\s*(\\d{1,4})\\s*\\)';
+    if ((m = /^st\s*\.\s*Rows\s*\.\s*Add\s*\((.*)\)$/.exec(s))) { const a = m[1].match(/"[^"]*"|[^,"]+/g)?.map(x => x.trim()).filter(Boolean) || []; if (a.length !== 5) bad(`Rows.Add needs 5 values here: ${COLS.join(', ')}. You gave ${a.length}.`); return { k: 'add', v: a.map((x, k) => value(COLS[k], x, bad)), src: t }; }
+    if ((m = new RegExp(`^${F}\\s*\\[\\s*"(\\w+)"\\s*\\]\\s*=\\s*(.+)$`).exec(s))) { const c = COLS.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); if (c < 0) bad(`The table has no column ${m[2].slice(0, 30)}. It has ${COLS.join(', ')}.`); return { k: 'set', id: +m[1], c, v: value(COLS[c], m[3], bad), src: t }; }
+    if ((m = new RegExp(`^${F}\\s*\\.\\s*Delete\\s*\\(\\s*\\)$`).exec(s))) return { k: 'del', id: +m[1], src: t };
+    if ((m = new RegExp(`^st\\s*\\.\\s*Rows\\s*\\.\\s*Remove\\s*\\(\\s*${F}\\s*\\)$`).exec(s))) return { k: 'rem', id: +m[1], src: t };
+    if ((m = /^st\s*\.\s*(Accept|Reject)Changes\s*\(\s*\)$/.exec(s))) return { k: m[1] === 'Accept' ? 'acc' : 'rej', src: t };
+    if (/^adapter\s*\.\s*Update\s*\(\s*st\s*\)$/.test(s)) return { k: 'upd', src: t };
+    if ((m = /^Db\s*\.\s*SetDue\s*\(\s*(\d{1,4})\s*,\s*(.+)\)$/.exec(s))) return { k: 'db', id: +m[1], v: value('Due', m[2], bad), src: t };
+    bad('This page cannot read this line. Choose one from "Add a line at the end" and change its numbers.');
+  });
+}
+const SENDS = { Added: 'INSERT', Modified: 'UPDATE', Deleted: 'DELETE' };
+function run(st) {
+  const code = st.map(s => s.src), fs = []; let rows = DATA().map(r => ({ o: r, c: [...r], s: 'Unchanged' })), db = DATA(), log = [], ret = '–', hot = null, hotDb = null;
+  const copy = () => rows.map(r => ({ o: r.o && [...r.o], c: r.c && [...r.c], s: r.s, hot: r === hot }));
+  const add = (line, msg, kind) => { fs.push({ code, line, msg, kind, rows: copy(), db: db.map(r => ({ v: [...r], hot: r[0] === hotDb })), log: [...log], ret }); hot = hotDb = null; };
+  const name = r => (r.c || r.o)[1];
+  add(undefined, 'All four rows are Unchanged, as after <code>Fill</code>. Decide the state of each row at the end, then press Step.');
+  const fail = (i, t) => { add(i, `<b>${t}</b> The program stops here.`, 'bad'); return fs; };
+  const dup = (id, me) => rows.some(r => r !== me && r.c && r.c[0] === id) && `ConstraintException: Column 'StudentId' is constrained to be unique.  Value '${id}' is already present.`;
+  const dept = d => d !== 1 && d !== 2 && `InvalidConstraintException: there is no department ${d}, so the relation DeptStudents refuses the row.`;
+  for (let i = 0; i < st.length; i++) {
+    const s = st[i]; let r;
+    if (['set', 'del', 'rem'].includes(s.k)) {
+      r = rows.find(x => x.c && x.c[0] === s.id);
+      if (!r) return fail(i, s.k === 'rem' ? `IndexOutOfRangeException: The given DataRow is not in the current DataRowCollection. Find(${s.id}) gives null, and Remove needs a row.` : `NullReferenceException: Find(${s.id}) gives null${rows.some(x => x.s === 'Deleted' && x.o[0] === s.id) ? ', because Find does not see a deleted row' : ', because no row has this key'}.`);
+    }
+    if (s.k === 'add') { const e = dup(s.v[0]) || dept(s.v[4]); if (e) return fail(i, e); hot = { o: null, c: s.v, s: 'Added' }; rows.push(hot); add(i, `A new row for ${esc(s.v[1])} is in the table. The database does not know it yet: <b>Added</b>.`, 'ok'); }
+    else if (s.k === 'set') {
+      const e = (s.c === 0 && dup(s.v, r)) || (s.c === 4 && dept(s.v)); if (e) return fail(i, e);
+      const old = r.s; r.c[s.c] = s.v; if (old === 'Unchanged') r.s = 'Modified'; hot = r;
+      add(i, old === 'Added' ? `${COLS[s.c]} is changed, but the row stays <b>Added</b>. It is still new for the database, so one INSERT is enough.` : `${COLS[s.c]} has a new current value. The original value is kept: <b>Modified</b>.${JSON.stringify(r.o) === JSON.stringify(r.c) ? ' The value is the same as before, but the row counts as modified all the same.' : ''}`, 'ok');
+    }
+    else if (s.k === 'del') {
+      if (r.s === 'Added') { rows = rows.filter(x => x !== r); add(i, `${esc(name(r))} was <b>Added</b>, so <code>Delete()</code> takes the row out at once (Detached). The database never had it, so nothing must be sent.`, 'ok'); }
+      else { const was = r.s; r.s = 'Deleted'; r.c = null; hot = r; add(i, `The row is only <b>marked</b> as Deleted. It stays in <code>Rows</code> and keeps its original values${was === 'Modified' ? '. The changed values are lost' : ''}.`, 'ok'); }
+    }
+    else if (s.k === 'rem') { rows = rows.filter(x => x !== r); add(i, `<code>Remove</code> takes ${esc(name(r))} out of the table at once. No trace is left, so <code>Update</code> will <b>not</b> delete the row in the database.`, 'warn'); }
+    else if (s.k === 'acc') { const n = rows.filter(x => x.s !== 'Unchanged').length; rows = rows.filter(x => x.s !== 'Deleted'); rows.forEach(x => { x.o = [...x.c]; x.s = 'Unchanged'; }); add(i, n ? `The current values become the original values, and all rows are Unchanged. <b>Nothing was sent to the database</b>, and the table has forgotten ${n} change${n > 1 ? 's' : ''}.` : 'There was nothing to accept.', n ? 'warn' : ''); }
+    else if (s.k === 'rej') {
+      const n = rows.filter(x => x.s !== 'Unchanged').length;
+      for (const x of [...rows]) { if (x.s === 'Added') rows = rows.filter(y => y !== x); else if (x.s !== 'Unchanged') { const e = dup(x.o[0], x); if (e) return fail(i, e); x.c = [...x.o]; x.s = 'Unchanged'; } }
+      add(i, n ? `Every row goes back to its original values. Added rows leave the table, deleted rows return. The database is not asked.` : 'There was nothing to undo.', 'ok');
+    }
+    else if (s.k === 'db') { const d = db.find(x => x[0] === s.id); if (!d) return fail(i, `The database has no student ${s.id}.`); d[3] = s.v; hotDb = s.id; add(i, `A colleague sets the due of ${esc(d[1])} to ${s.v} <b>in the database</b>. Your DataTable does not notice.`, 'warn'); }
+    else {
+      const todo = rows.filter(x => x.s !== 'Unchanged'); let n = 0; ret = '–';
+      add(i, todo.length ? `<code>Update</code> looks at the RowState of each row, from top to bottom. ${todo.length} row${todo.length > 1 ? 's are' : ' is'} not Unchanged.` : '<code>Update</code> finds only Unchanged rows. <b>It sends nothing</b> and gives no error.', todo.length ? '' : 'warn');
+      for (const x of todo) {
+        hot = x;
+        if (x.s === 'Added') {
+          if (db.some(d => d[0] === x.c[0])) { log.push(`!INSERT ${x.c[0]} refused`); return fail(i, `SqlException: the database already has a student ${x.c[0]}, so the INSERT is refused.`); }
+          db.push([...x.c]); db.sort((a, b) => a[0] - b[0]); hotDb = x.c[0]; log.push(`INSERT INTO Student … VALUES (${x.c.map(esc).join(', ')})`); n++; add(i, `${esc(x.c[1])} is <b>Added</b>: an <b>INSERT</b> is sent. Then this row becomes Unchanged.`, 'ok');
+        } else {
+          if (x.s === 'Modified' && JSON.stringify(x.o) === JSON.stringify(x.c)) { x.s = 'Unchanged'; n++; add(i, `${esc(x.c[1])} is <b>Modified</b>, but every value equals the original one. The SqlCommandBuilder finds no column to set, so it sends <b>nothing</b>. The row is counted and becomes Unchanged.`, 'ok'); continue; }
+          const k = db.findIndex(d => JSON.stringify(d) === JSON.stringify(x.o));
+          const ch = x.s === 'Modified' ? COLS.map((c, j) => x.o[j] !== x.c[j] ? `${c} = ${esc(x.c[j])}` : '').filter(Boolean).join(', ') : '';
+          const sql = `${x.s === 'Deleted' ? 'DELETE FROM Student ' : `UPDATE Student SET ${ch} `}WHERE StudentId = ${x.o[0]} AND Due = ${x.o[3]} …`;
+          if (k < 0) { log.push(`!${sql} → 0 rows`); return fail(i, `DBConcurrencyException: Concurrency violation: the ${x.s === 'Modified' ? 'Update' : 'Delete'}Command affected 0 of the expected 1 records.</b> The WHERE also compares the original values, and ${esc(x.o[1])} in the database has other values now.${n ? ` The ${n} row${n > 1 ? 's' : ''} before this one ${n > 1 ? 'are' : 'is'} already saved.` : ''}<b>`); }
+          if (x.s === 'Modified' && x.c[0] !== x.o[0] && db.some(d => d[0] === x.c[0])) { log.push(`!${sql} refused`); return fail(i, `SqlException: the database already has a student ${x.c[0]}, so the UPDATE is refused.`); }
+          log.push(sql); n++;
+          if (x.s === 'Deleted') { db.splice(k, 1); add(i, `${esc(x.o[1])} is <b>Deleted</b>: a <b>DELETE</b> is sent. Then the row leaves the DataTable too.`, 'ok'); }
+          else { db[k] = [...x.c]; db.sort((a, b) => a[0] - b[0]); hotDb = x.c[0]; add(i, `${esc(x.c[1])} is <b>Modified</b>: an <b>UPDATE</b> is sent. Its WHERE compares the original values. Then this row becomes Unchanged.`, 'ok'); }
+        }
+        if (x.s === 'Deleted') rows = rows.filter(y => y !== x); else { x.o = [...x.c]; x.s = 'Unchanged'; }
+      }
+      ret = n; if (todo.length) add(i, `<code>Update</code> returns <b>${n}</b>. All rows that are left are Unchanged.`, 'ok');
+    }
+  }
+  add(undefined, 'All lines have run.'); return fs;
+}
+function begin() { $('err').textContent = ''; try { load(run(parse($('src').value))); return true; } catch (e) { if (e.constructor !== Error) throw e; $('err').textContent = e.message; return false; } }
+function draw(f) {
+  $('mem').innerHTML = f.rows.map(r => `<tr class="${r.hot ? 'hot' : ''}${r.s === 'Deleted' ? ' gone' : ''}">${COLS.map((_, j) => `<td>${r.c && r.o && r.c[j] !== r.o[j] ? `<del>${esc(r.o[j])}</del>` : ''}${esc((r.c || r.o)[j])}</td>`).join('')}<td><span class="st ${r.s}">${r.s}</span><span class="sends">${SENDS[r.s] ? '→ ' + SENDS[r.s] : ''}</span></td></tr>`).join('') || '<tr><td colspan="6">no rows</td></tr>';
+  $('db').innerHTML = f.db.map(r => `<tr class="${r.hot ? 'hot' : ''}">${r.v.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="5">no rows</td></tr>';
+  $('nRows').textContent = f.rows.length; $('nSave').textContent = f.rows.filter(r => r.s !== 'Unchanged').length; $('nRet').textContent = f.ret;
+  $('log').innerHTML = f.log.map(l => l[0] === '!' ? `<li class="e">${l.slice(1)}</li>` : `<li>${l}</li>`).join('') || '<li style="list-style:none;margin-left:-22px;color:var(--muted)">none so far</li>';
+}
+$('ex').innerHTML = Object.keys(EX).map(k => `<option>${esc(k)}</option>`).join('');
+$('tpl').innerHTML = '<option value="">choose a line …</option>' + TPL.map(t => `<option>${esc(t)}</option>`).join('');
+$('tpl').onchange = () => { if (!$('tpl').value) return; $('src').value = ($('src').value.replace(/\s+$/, '') + '\n' + $('tpl').value).trim(); $('tpl').value = ''; begin(); };
+function reset() { $('src').value = EX[$('ex').value]; begin(); }
+$('ex').onchange = reset; $('bStart').onclick = () => { if (begin()) toStage(); };
+reset();
+
+window.rs = src => run(parse(src)).filter((f, i, a) => i && f.line !== undefined && (a[i + 1]?.line !== f.line)).map(f => f.kind === 'bad' ? '!' + /<b>(\w+):/.exec(f.msg)[1] : f.rows.map(r => `${(r.c || r.o).join(',')}:${r.o ? r.o.join(',') : '-'}:${r.s}`).join(' ')).join('\n');
+window.selfTest = async () => {
+  const end = () => { while (at < frames.length - 1) $('bStep').click(); }, pick = k => { $('ex').value = Object.keys(EX).find(x => x.startsWith(k)); $('ex').onchange(); end(); };
+  const states = () => frames[at].rows.map(r => (r.c || r.o)[1] + ' ' + r.s).join(', '), log = () => frames[at].log.map(l => l.split(' ')[0]).join();
+  const go1 = t => { $('src').value = t; $('bStart').click(); if ($('err').textContent) return $('err').textContent; end(); return states(); };
+  go1(EX['Trap 1: AcceptChanges before Update'].split('\n')[0]);
+  pick('Listing 6.17: three changes, then undo'); same(frames[3].rows.map(r => r.s).join(), 'Unchanged,Modified,Unchanged,Deleted,Added', 'states of Listing 6.17'); same(frames[3].rows[1].o[3] + ' ' + frames[3].rows[1].c[3], '0 1500', 'Ram: was 0, now 1500');
+  same(states(), 'Sita Unchanged, Ram Unchanged, Asha Unchanged, Bikash Unchanged', 'after RejectChanges'); same(frames[at].rows[1].c[3], 0, 'Ram is 0 again');
+  pick('Listing 6.17: three changes, then Update'); same($('nRet').textContent, '3', 'Update returns 3'); same(log(), 'UPDATE,DELETE,INSERT', 'commands'); same(frames[at].db.map(r => r.v[1]).join(), 'Sita,Ram,Asha,Gita', 'database');
+  pick('Trap 1'); same($('nRet').textContent + log(), '0', 'trap 1'); same(frames[at].db[0].v[3], 12000, 'the database keeps 12000');
+  pick('Trap 2'); same(frames[1].rows.length + ' ' + $('nSave').textContent, '3 0', 'Remove: 3 rows, 0 to save'); same(frames[at].db.length, 4, 'Bikash stays in the database');
+  pick('Predict'); same(frames[5].rows.map(r => r.s).join(), 'Unchanged,Deleted,Deleted,Unchanged,Added', 'Try 6.5'); same(log(), 'DELETE,DELETE,INSERT', 'Try 6.5 commands'); same(frames[at].db.find(r => r.v[0] === 6).v[3], 500, 'due 500');
+  pick('A colleague'); same(/DBConcurrencyException/.test($('msg').textContent), true, 'conflict'); same(frames[at].db[1].v[3], 900, 'colleague wins');
+  same(go1('st.Rows.Find(4)["Due"] = 1m;\nst.Rows.Find(4).Delete();\nst.Rows.Add(6, "Hari", 1, 0m, 1);\nst.Rows.Find(6).Delete();\nst.Rows.Remove(st.Rows.Find(3));'), 'Sita Unchanged, Ram Unchanged, Bikash Deleted', 'Be the adapter'); same($('nRows').textContent, 3, 'rows');
+  go1('st.Rows.Find(1)["Due"] = 12000m;\nadapter.Update(st);'); same($('nRet').textContent + log(), '1', 'same values: no command, but the row is counted');
+  go1('st.Rows.Remove(st.Rows.Find(4));\nst.Rows.Find(3)["StudentId"] = 4;\nadapter.Update(st);'); same(/SqlException/.test($('msg').textContent), true, 'key is taken in the database'); same(frames[at].db.map(r => r.v[0]).join(), '1,2,3,4', 'keys stay unique');
+  go1('st.Rows.Add(1, "Hari", 2, 0m, 1);'); same(/ConstraintException: Column 'StudentId' is constrained to be unique\. {2}Value '1'/.test($('msg').textContent), true, 'double key'); go1('st.Rows.Add(6, "Hari", 2, 0m, 7);'); same(/InvalidConstraintException/.test($('msg').textContent), true, 'no department 7');
+  go1('st.Rows.Find(9).Delete();'); same(/NullReferenceException/.test($('msg').textContent), true, 'Find gives null'); same(/cannot read/.test(go1('drop table;')), true, 'junk'); same(/at least one/.test(go1('')), true, 'empty');
+  go1('st.Rows.Add(6, "<b>x</b>", 1, 0m, 1);'); same($('mem').querySelectorAll('b').length, 0, 'markup is text');
+  $('ex').selectedIndex = 0; reset();
+};
+}
+</script>
+</body>
+</html>

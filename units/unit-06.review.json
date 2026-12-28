@@ -1,0 +1,38 @@
+{
+  "unit": 6,
+  "verdict": "PASS",
+  "score": 9.0,
+  "criteria": {
+    "accuracy": 9,
+    "coverage": 9,
+    "clarity": 9,
+    "active_learning": 9,
+    "examples_visuals": 9,
+    "exam_readiness": 9
+  },
+  "verify_script": "Round 2. Exit 0; lint 0 errors, 0 warnings, 134% length, 1 [verify]. Planted 7 errors in temp copies. Caught (3): Asha's due 5500 in the Listing 6.10 result, 'Oil 1 l: 3' in Answer 12, 'semester > 9' in Listing 6.24. NOT caught (4, all facts stated only in prose or a table): pool size 10 instead of 100, e.RowIndex '0 for the header', view.Find returns '-1' changed to '0', 'Added row makes it Deleted' in the 6.5 answer. Recomputed the average 6500 by hand and in C#, and ran extra DataView cases: a for loop over a filtered view visited 1 of 2 rows, as the notes now warn. All 7 figures rendered and inspected. The grid and form behaviour was checked by reading the WinForms 8.0 source, not by running on Windows; SQL Server was not run. All 11 issues of round 1 are fixed, including the repeats in the Summary and Answer 16.",
+  "issues": [
+    {
+      "severity": "minor",
+      "location": "6.7 Listings 6.23 and 6.24, closing the form while the current cell is invalid",
+      "problem": "The window now closes correctly on Yes. But clicking X first runs the grid's validation, then OkToDiscard calls EndEdits. The public EndEdit() does not raise CellValidating (WinForms source: validateCell = Never). So with semester 9 and the answer No, the 9 is written to the DataTable although CellValidating refused it, and Esc no longer undoes it. The user still cannot leave the cell until a valid number is typed, so 9 does not reach the database. With abc in Due, the DataError message appears twice before the question.",
+      "fix": "Make it OkToDiscard(bool invalid) with the test: if (table == null || (!invalid && EndEdits() && table.GetChanges() == null)) return true; In FormClosing write e.Cancel = !OkToDiscard(e.Cancel); and in btnReload_Click use OkToDiscard(false). Update the check in unit-06.verify.py that looks for the text 'e.Cancel = !OkToDiscard();', and try abc and 9 on a lab PC."
+    },
+    {
+      "severity": "minor",
+      "location": "Q10 model answer, last paragraph: 'Parameters also let the database check the type and size of a value'",
+      "problem": "Not exact for size. Microsoft's DbParameter.Size page says that a value longer than Size is truncated to it, so a long name is cut without an error, not checked. The body does not teach this point either.",
+      "fix": "Write: 'A parameter also has a type, so text cannot be sent where a number is expected. A text longer than the given size is cut, so check the length in the form.'"
+    },
+    {
+      "severity": "minor",
+      "location": "units/unit-06.verify.py, check_facts",
+      "problem": "Four planted errors in prose and tables passed (see verify_script).",
+      "fix": "Assert the default pool size 100, the header RowIndex -1, 'returns an index, or -1', and the 6.5 answer 'Added row makes it Detached'."
+    }
+  ],
+  "strengths": [
+    "The critical and major faults of round 1 are fixed everywhere they appeared.",
+    "Output is real where it can be, and what was not run is clearly marked."
+  ]
+}

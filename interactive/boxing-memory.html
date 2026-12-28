@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boxing and unboxing in memory</title>
+<meta name="description" content="Run C# lines one at a time and watch the stack and the heap. See each box being made, opened or refused, and compare copying a value with copying a reference.">
+<meta name="topic" content="2.3">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.err, .msg { overflow-wrap: anywhere; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+.sim { font-size: 13px; color: var(--warn); margin: 4px 0 0; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); margin-bottom: 8px; cursor: pointer; }
+.chk input { margin: 4px 0 0; flex: none; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { flex: 1 1 auto; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 150px; overflow-y: auto; } }
+.mem { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 150px; }
+.mem h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.mem svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mem path { fill: none; stroke: var(--accent); stroke-width: 2; }
+.mem path.tip { fill: var(--accent); stroke: none; }
+.var, .obj { border: 2px solid var(--line); border-radius: 8px; padding: 4px 8px; margin-bottom: 7px; font: 14px/1.4 ui-monospace, monospace; background: var(--bg); overflow-wrap: anywhere; }
+.var small, .obj small { font-size: 12px; color: var(--muted); }
+.var span, .obj span { display: block; font-weight: 700; }
+.obj { border-color: var(--accent); background: var(--accent-soft); }
+.obj.dead { border: 2px dashed var(--muted); background: none; color: var(--muted); }
+.var.hot, .obj.hot { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); background: var(--ok-soft); color: var(--ink); }
+.obj i { font-style: normal; display: inline-block; margin-right: 10px; }
+.obj i.hot { color: var(--ok); text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Boxing and unboxing in memory</h1>
+  <p>Boxing copies a value into a new object on the heap. Unboxing checks the type, then copies the value out.</p>
+  <p class="sim">Simulation: this page imitates .NET in the browser. No real C# program runs here.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Program</h2>
+    <div class="field"><label for="ex">Example</label><select id="ex"></select></div>
+    <div class="field"><label for="src">Code (you can change it)</label>
+      <textarea id="src" rows="14" style="width:100%" spellcheck="false" autocapitalize="off"></textarea></div>
+    <button id="bStart" class="primary wide">Use this code</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">This page knows the types <code>int</code>, <code>long</code>, <code>double</code>, <code>bool</code>, <code>string</code>, <code>object</code>, <code>int[]</code> and <code>var</code>; <code>+ - * / %</code>, <code>==</code>, <code>!=</code>; casts; <code>new int[] { 1, 2 }</code>; <code>Console.WriteLine(…)</code>; and <code>try</code> with one or more <code>catch</code> blocks.</p>
+  </section>
+
+  <section class="panel stage" aria-label="Memory picture">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div id="pic"></div>
+    <div class="two" style="margin-top:14px">
+      <div><h2>Code running</h2><pre id="code" tabindex="0" aria-label="C# code"></pre></div>
+      <div><h2>Output</h2><pre class="out" id="out" tabindex="0" aria-label="Output"></pre>
+        <h2>Count</h2><dl class="state"><dt>boxings (new objects)</dt><dd id="nBox"></dd><dt>unboxings</dt><dd id="nUn"></dd></dl></div>
+    </div>
+    <p class="hint">Green: just made or changed. Dashed: no variable refers to this object any more. The string objects for texts that are only printed are left out.</p>
+  </section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+// Stack on the left, heap on the right, a line for each reference.
+function memory(el, vars, objs) {
+  el.innerHTML = `<div class="mem"><div class="col"><h3>Stack</h3>${vars.map(v =>
+    `<div class="var${v.hot ? ' hot' : ''}" ${v.ref != null ? `data-ref="${v.ref}"` : ''}><small>${esc(v.type)}</small> <b>${esc(v.name)}</b><span>${v.ref != null ? `→ object ${v.ref}` : esc(v.val)}</span></div>`).join('') || '<p class="hint">no variables yet</p>'}</div>
+    <div class="col"><h3>Managed heap</h3>${objs.map(o =>
+    `<div class="obj${o.hot ? ' hot' : ''}${o.dead ? ' dead' : ''}" data-id="${o.id}"><small>object ${o.id}: ${esc(o.type)}${o.dead ? ', garbage' : ''}</small><span>${o.cells ? o.cells.map((c, i) => `<i class="${o.hotCell === i ? 'hot' : ''}">[${i}] ${esc(c)}</i>`).join('') : esc(o.val)}</span></div>`).join('') || '<p class="hint">no objects yet</p>'}</div>
+    <svg aria-hidden="true"></svg></div>`;
+  const box = el.firstChild, b = box.getBoundingClientRect(), svg = box.querySelector('svg');
+  let s = ''; const order = [...box.querySelectorAll('[data-ref]')];
+  order.forEach((v, i) => {
+    const o = box.querySelector(`[data-id="${v.dataset.ref}"]`); if (!o) return;
+    const p = v.getBoundingClientRect(), q = o.getBoundingClientRect();
+    const x1 = p.right - b.left, y1 = p.top - b.top + p.height / 2, x2 = q.left - b.left - 2, y2 = q.top - b.top + q.height / 2 + (i - (order.length - 1) / 2) * 5, m = (x1 + x2) / 2;
+    s += `<path d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2 - 6} ${y2}"/><path class="tip" d="M${x2 - 8} ${y2 - 5}L${x2} ${y2}L${x2 - 8} ${y2 + 5}Z"/>`;
+  });
+  svg.innerHTML = s;
+}
+
+// ---- a very small C#: compile() checks types as the compiler does, run() makes the frames ----
+class CsErr extends Error { constructor(m, line) { super(m); this.line = line; } }
+class Limit extends CsErr {}
+const NUM = { int: 0, long: 1, double: 2 }, VAL = new Set(['int', 'long', 'double', 'bool']), TYPES = ['int', 'long', 'double', 'bool', 'string', 'object'];
+const CTS = { int: 'System.Int32', long: 'System.Int64', double: 'System.Double', bool: 'System.Boolean', string: 'System.String', 'int[]': 'System.Int32[]' };
+const EXC = { InvalidCastException: 1, NullReferenceException: 1, DivideByZeroException: 1, IndexOutOfRangeException: 1, Exception: 1 };
+const short = t => (CTS[t] || 'System.Object').slice(7);
+const fmt = v => v.t === 'bool' ? (v.v ? 'True' : 'False') : v.t === 'null' ? '' : v.t === 'double' ? String(Number(v.v.toPrecision(15))) : v.t === 'int[]' ? 'System.Int32[]' : String(v.v);
+const lit = v => v.t === 'string' ? `"${v.v}"` : v.t === 'bool' ? String(v.v) : fmt(v);
+
+function tokens(src) {
+  const out = []; let line = 0, s = src, m;
+  while (s) {
+    if ((m = /^(\s+|\/\/[^\n]*)/.exec(s))) { line += m[0].split('\n').length - 1; }
+    else if ((m = /^"([^"\\\n]*)"/.exec(s))) out.push({ k: 'str', t: m[0], v: m[1], line });
+    else if ((m = /^\d[\w.]*/.exec(s))) {
+      const t = m[0].replace(/\.$/, ''); m = [t]; let x;
+      if ((x = /^(\d{1,19})([lL]?)$/.exec(t))) {
+        const n = BigInt(x[1]), ty = x[2] || n > 2147483647n ? 'long' : 'int';
+        if (n > 2147483647n && n <= 4294967295n && !x[2]) throw new Limit(`C# reads ${t} as a uint, a type that this page does not know. For a long, write ${t}L.`, line);
+        if (n > 9007199254740991n) throw new Limit('This page works with numbers up to 15 digits.', line);
+        out.push({ k: 'num', t, ty, v: Number(n), line });
+      } else if (/^\d{1,9}(\.\d{1,6})?[dD]?$/.test(t)) out.push({ k: 'num', t, ty: 'double', v: parseFloat(t), line });
+      else throw new Limit(`This page cannot read the number ${t}. It knows int (75), long (75L) and double (3.5).`, line);
+    }
+    else if ((m = /^[A-Za-z_]\w*/.exec(s))) out.push({ k: 'id', t: m[0], line });
+    else if ((m = /^(==|!=|[-+*\/%=()\[\]{};,.])/.exec(s))) out.push({ k: 'op', t: m[0], line });
+    else throw new Limit(`This page cannot read the character ${s[0]}`, line);
+    s = s.slice(m[0].length);
+  }
+  out.push({ k: 'end', t: 'the end of the code', line }); return out;
+}
+
+function compile(src) {
+  const ts = tokens(src); let i = 0; const scope = () => Object.assign(new Map(), { inner: new Map() }), scopes = [scope()]; // inner: names of blocks that are closed already
+  const close = () => { const s = scopes.pop(); for (const [n, l] of [...s.inner, ...[...s].map(([n, v]) => [n, v.line])]) scopes.at(-1).inner.set(n, l); };
+  const t = () => ts[i], is = w => t().t === w && t().k !== 'str', err = (m, l = t().line) => { throw new CsErr(m, l); };
+  const need = w => { if (!is(w)) err(w === ';' ? 'error CS1002: ; expected' : `${w} expected, but found ${t().t}`, w === ';' && i ? ts[i - 1].line : t().line); return ts[i++]; };
+  const find = n => { for (let k = scopes.length - 1; k >= 0; k--) if (scopes[k].has(n)) return scopes[k].get(n); };
+  const NAMES = new Set(['new', 'try', 'catch', 'null', 'true', 'false', 'var', ...TYPES, ...'if else for foreach while do switch case break continue return finally throw using namespace class struct static void public private this base char float decimal byte short uint ulong const in out ref is as lock'.split(' ')]);
+  const typeAt = () => { if (t().k !== 'id' || !(TYPES.includes(t().t) || t().t === 'var')) return null; let ty = t().t, n = 1; if (ts[i + 1].t === '[' && ts[i + 2].t === ']') { if (ty !== 'int') throw new Limit('This page knows only arrays of int.', t().line); ty = 'int[]'; n = 3; } return { ty, n }; };
+  // conv: node e used where type `to` is wanted
+  function conv(e, to) {
+    if (e.t === to) return e;
+    if (e.t === 'null') { if (VAL.has(to)) err(`error CS0037: Cannot convert null to '${to}' because it is a non-nullable value type`, e.line); return { k: 'up', t: to, e, line: e.line }; }
+    if (to === 'object') return VAL.has(e.t) ? { k: 'box', t: 'object', e, line: e.line } : { k: 'up', t: 'object', e, line: e.line };
+    if (to in NUM && e.t in NUM && NUM[e.t] < NUM[to]) return { k: 'widen', t: to, e, c: e.c, line: e.line };
+    const ok = (to in NUM && e.t in NUM) || e.t === 'object';
+    err(ok ? `error CS0266: Cannot implicitly convert type '${e.t}' to '${to}'. An explicit conversion exists (are you missing a cast?)` : `error CS0029: Cannot implicitly convert type '${e.t}' to '${to}'`, e.line);
+  }
+  function cast(e, to) {
+    if (e.t === to) return e;
+    if (e.t === 'object') return { k: VAL.has(to) ? 'unbox' : 'down', t: to, e, line: e.line };
+    if (to === 'int' && e.c !== undefined && Math.abs(Math.trunc(e.c) + 0.5) > 2147483648) err(`error CS0221: Constant value '${e.c}' cannot be converted to a 'int' (use 'unchecked' syntax to override)`, e.line);
+    if (to in NUM && e.t in NUM) return NUM[e.t] < NUM[to] ? conv(e, to) : { k: 'narrow', t: to, e, c: e.c === undefined ? undefined : Math.trunc(e.c), line: e.line };
+    if (to === 'object' || (e.t === 'null' && !VAL.has(to))) return conv(e, to);
+    err(e.t === 'null' ? `error CS0037: Cannot convert null to '${to}' because it is a non-nullable value type` : `error CS0030: Cannot convert type '${e.t}' to '${to}'`, e.line);
+  }
+  const bin = (op, a, b, line) => {
+    const bad = () => err(`error CS0019: Operator '${op}' cannot be applied to operands of type '${a.t === 'null' ? '<null>' : a.t}' and '${b.t === 'null' ? '<null>' : b.t}'`, line);
+    if (op === '==' || op === '!=') {
+      if (a.t in NUM && b.t in NUM) { const w = NUM[a.t] > NUM[b.t] ? a.t : b.t; return { k: 'eq', op, t: 'bool', a: conv(a, w), b: conv(b, w), line }; }
+      const ref = x => !VAL.has(x.t); if (ref(a) && ref(b)) { const st = a.t === 'string' && b.t === 'string'; if (a.t !== b.t && a.t !== 'object' && b.t !== 'object' && a.t !== 'null' && b.t !== 'null') bad(); return { k: st ? 'eq' : 'refeq', op, t: 'bool', a, b, line }; }
+      if (a.t === 'bool' && b.t === 'bool') return { k: 'eq', op, t: 'bool', a, b, line }; if ((a.t === 'null' && VAL.has(b.t)) || (b.t === 'null' && VAL.has(a.t))) throw new Limit('A number or bool is never null. This page does not compare them.', line); bad();
+    }
+    if (op === '+' && (a.t === 'string' || b.t === 'string')) return { k: 'cat', t: 'string', a, b, line };
+    if ((a.t === 'null' && b.t in NUM) || (b.t === 'null' && a.t in NUM)) throw new Limit('This page does not calculate with null.', line);
+    if (!(a.t in NUM && b.t in NUM)) bad();
+    const w = NUM[a.t] > NUM[b.t] ? a.t : b.t;
+    const C = a.c !== undefined && b.c !== undefined, real = w === 'double'; // c: value known to the compiler
+    if ((op === '/' || op === '%') && !real && C && b.c === 0) err('error CS0020: Division by constant zero', line);
+    const c = !C ? undefined : op === '+' ? a.c + b.c : op === '-' ? a.c - b.c : op === '*' ? a.c * b.c : op === '/' ? (real ? a.c / b.c : Math.trunc(a.c / b.c)) : a.c % b.c;
+    if (w === 'int' && C && Math.abs(c + 0.5) > 2147483648) err('error CS0220: The operation overflows at compile time in checked mode', line);
+    return { k: 'bin', op, t: w, a: conv(a, w), b: conv(b, w), c, line };
+  };
+  const level = (ops, next) => () => { let a = next(); while (t().k === 'op' && ops.includes(t().t)) { const o = ts[i++]; a = bin(o.t, a, next(), o.line); } return a; };
+  const unary = () => {
+    const k = t();
+    if (is('-')) { i++; const e = unary(); if (!(e.t in NUM)) err(`error CS0023: Operator '-' cannot be applied to operand of type '${e.t}'`, k.line); return e.k === 'lit' ? { ...e, v: -e.v, c: -e.v } : { k: 'neg', t: e.t, e, c: e.c === undefined ? undefined : -e.c, line: k.line }; }
+    if (is('(')) {
+      i++; const ty = typeAt();
+      if (ty && ts[i + ty.n].t === ')') { i += ty.n + 1; return cast(unary(), ty.ty); }
+      const e = expr(); need(')'); return { ...post(e), par: true };
+    }
+    return post(prim());
+  };
+  const post = e => {
+    for (;;) {
+      if (is('[')) { const l = t().line; if (e.t !== 'int[]') err(`error CS0021: Cannot apply indexing with [] to an expression of type '${e.t}'`); i++; const x = conv(expr(), 'int'); need(']'); e = { k: 'index', t: 'int', a: e, i: x, line: l }; }
+      else if (is('.')) { i++; const n = t(); if (n.t !== 'Length' || !['int[]', 'string'].includes(e.t)) throw new Limit(`This page does not know .${n.t} here. It knows .Length of an int[] or a string.`, n.line); i++; e = { k: 'len', t: 'int', e, line: n.line }; }
+      else return e;
+    }
+  };
+  const prim = () => {
+    const k = ts[i++];
+    if (k.k === 'num') return { k: 'lit', t: k.ty, v: k.v, c: k.v, line: k.line };
+    if (k.k === 'str') return { k: 'lit', t: 'string', v: k.v, line: k.line };
+    if (k.t === 'true' || k.t === 'false') return { k: 'lit', t: 'bool', v: k.t === 'true', line: k.line };
+    if (k.t === 'null') return { k: 'lit', t: 'null', v: null, line: k.line };
+    if (k.t === 'new') {
+      if (is('int')) i++; need('[');
+      if (!is(']')) { const n = conv(expr(), 'int'); need(']'); return { k: 'newn', t: 'int[]', n, line: k.line }; }
+      need(']'); need('{'); const xs = []; while (!is('}')) { xs.push(conv(expr(), 'int')); if (!is('}')) need(','); } need('}');
+      if (xs.length > 8) throw new Limit('Use at most 8 elements in an array.', k.line); return { k: 'newa', t: 'int[]', xs, line: k.line };
+    }
+    if (k.k === 'id' && !NAMES.has(k.t)) { const v = find(k.t); if (!v) err(`error CS0103: The name '${k.t}' does not exist in the current context`, k.line); if (v.t === '?') err(v.auto ? `error CS0841: Cannot use local variable '${k.t}' before it is declared` : `error CS0165: Use of unassigned local variable '${k.t}'`, k.line); return { k: 'var', t: v.t, v, line: k.line }; }
+    i--; err(`error CS1525: Invalid expression term '${k.t}'`, k.line);
+  };
+  const mul = level(['*', '/', '%'], unary), addl = level(['+', '-'], mul), expr = level(['==', '!='], addl);
+  function block(end) { const out = []; while (!is(end) && t().k !== 'end') out.push(stmt()); return out; }
+  function stmt() {
+    const k = t(), ty = typeAt();
+    if (ty) {
+      i += ty.n; const n = ts[i++]; if (n.k !== 'id' || NAMES.has(n.t)) err(`error CS1001: Identifier expected`, n.line);
+      if (scopes.at(-1).has(n.t)) err(`error CS0128: A local variable or function named '${n.t}' is already defined in this scope`, n.line);
+      if (find(n.t) || scopes.at(-1).inner.has(n.t)) err(`error CS0136: A local or parameter named '${n.t}' cannot be declared in this scope because that name is used in an enclosing local scope to define a local or parameter`, find(n.t) ? n.line : scopes.at(-1).inner.get(n.t));
+      if (is(';')) throw new Limit('Give every variable a starting value here, for example int marks = 75;', n.line);
+      const v = { n: n.t, t: '?', auto: ty.ty === 'var', line: n.line }; scopes.at(-1).set(n.t, v); need('='); let e = expr();
+      if (ty.ty === 'var') { if (e.t === 'null') err('error CS0815: Cannot assign <null> to an implicitly-typed variable', n.line); v.t = e.t; } else { v.t = ty.ty; e = conv(e, ty.ty); }
+      need(';'); return { k: 'decl', v, e, line: k.line };
+    }
+    if (is('try')) {
+      i++; need('{'); scopes.push(scope()); const body = block('}'); close(); need('}'); const cs = [];
+      while (is('catch')) { const l = t().line; i++; let x = 'Exception'; if (is('(')) { i++; x = ts[i++].t; if (!EXC[x]) throw new Limit(`This page does not know the exception type ${x}.`, l); if (t().k === 'id') throw new Limit('Write catch with the type only, for example catch (InvalidCastException).', l); need(')'); } const before = cs.find(c => c.x === x || c.x === 'Exception'); if (before) err(`error CS0160: A previous catch clause already catches all exceptions of this or of a super type ('${before.x}')`, l); need('{'); scopes.push(scope()); const b = block('}'); close(); need('}'); cs.push({ x, b, line: l }); }
+      if (!cs.length) err('error CS1524: Expected catch or finally', k.line); return { k: 'try', body, cs, line: k.line };
+    }
+    if (is('Console')) { i++; need('.'); if (!is('WriteLine')) throw new Limit('Of Console, this page knows only WriteLine.', k.line); i++; need('('); const e = is(')') ? { k: 'lit', t: 'string', v: '', line: k.line } : expr(); if (e.t === 'null') throw new Limit('Print a value, not null.', k.line); need(')'); need(';'); return { k: 'print', e, line: k.line }; }
+    if (k.k === 'id' && !NAMES.has(k.t)) {
+      const e = post(prim()); if (e.k === 'len') throw new Limit('This line only reads a value.', k.line);
+      if (['+', '-', '*', '/'].includes(t().t) && ts[i + 1]?.t === '=') throw new Limit('Write it in full, for example marks = marks + 5;', k.line);
+      need('='); const r = conv(expr(), e.t); need(';'); return { k: 'set', to: e, e: r, line: k.line };
+    }
+    err(`This page cannot read a line that starts with ${k.t}`, k.line);
+  }
+  const prog = block('\0'); if (t().k !== 'end') err(`This page cannot read ${t().t}`); if (!prog.length) err('Write at least one line of code.', 0); return prog;
+}
+
+function run(prog, lines) {
+  const fs = [], vars = [], heap = []; let out = '', boxes = 0, uns = 0, id = 0, notes = [], steps = 0;
+  class Throw extends Error { constructor(x, m) { super(m); this.x = x; } }
+  const live = o => vars.some(v => v.val.ref === o.id);
+  const add = (line, msg, kind) => {
+    if (++steps > 80) throw new Limit('This program is too long for this page.', line);
+    fs.push({ code: lines, line, msg, kind, out, boxes, uns, vars: vars.map(v => ({ type: v.t, name: v.n, hot: v.hot, ref: v.val.ref, val: v.val.t === 'null' ? 'null' : lit(v.val) })), objs: heap.map(o => ({ id: o.id, type: short(o.t), val: o.t === 'int[]' ? '' : lit(o), cells: o.t === 'int[]' ? o.v : null, hot: o.hot, hotCell: o.hotCell, dead: !live(o) })) });
+    vars.forEach(v => v.hot = false); heap.forEach(o => { o.hot = false; o.hotCell = null; });
+  };
+  const mk = (t, v) => { const o = { id: ++id, t, v, hot: true }; heap.push(o); return { t, v, ref: o.id }; };
+  const num = (t, x, line) => { if (t === 'int' && (x > 2147483647 || x < -2147483648)) throw new Limit('The result does not fit in an int. Use smaller numbers here.', line); if (!Number.isFinite(x) || Math.abs(x) >= 1e15 || (t === 'double' && x && Math.abs(x) < 1e-4)) throw new Limit('That result is too large or too small for this page.', line); return { t, v: x || 0 }; };
+  function ev(e) {
+    switch (e.k) {
+      case 'lit': return { t: e.t, v: e.v };
+      case 'up': return ev(e.e);
+      case 'var': return e.v.val;
+      case 'neg': return num(e.t, -ev(e.e).v, e.line);
+      case 'widen': { const v = ev(e.e); notes.push(`The ${v.t} ${fmt(v)} is widened to ${e.t}.`); return { t: e.t, v: v.v }; }
+      case 'narrow': { const v = ev(e.e); notes.push(`The cast turns the ${v.t} ${fmt(v)} into ${e.t}${v.t === 'double' && v.v % 1 ? ' and cuts off the fraction' : ''}.`); return num(e.t, Math.trunc(v.v), e.line); }
+      case 'box': { const v = ev(e.e); boxes++; const r = mk(v.t, v.v); notes.push(`<b>Boxing.</b> A new object ${r.ref} of type ${short(v.t)} is made on the heap, and the value ${fmt(v)} is <b>copied</b> into it.`); return r; }
+      case 'unbox': case 'down': {
+        const v = ev(e.e);
+        if (v.t === 'null') { if (e.k === 'down') return v; throw new Throw('NullReferenceException', 'Object reference not set to an instance of an object.'); }
+        if (v.t !== e.t) throw new Throw('InvalidCastException', e.k === 'unbox' ? 'Specified cast is not valid.' : `Unable to cast object of type '${CTS[v.t]}' to type '${CTS[e.t]}'.`);
+        if (e.k === 'unbox') { uns++; notes.push(`<b>Unboxing.</b> Object ${v.ref} holds ${short(v.t)}, exactly the type in the cast, so the value ${fmt(v)} is <b>copied out</b>. The box stays as it is.`); return { t: v.t, v: v.v }; }
+        notes.push('The type is right, so the reference is copied. Nothing is unboxed.'); return v;
+      }
+      case 'cat': { const a = ev(e.a), b = ev(e.b); if ((fmt(a) + fmt(b)).length > 60) throw new Limit('That text is too long for this page.', e.line); return { t: 'string', v: fmt(a) + fmt(b) }; }
+      case 'eq': { const a = ev(e.a), b = ev(e.b); return { t: 'bool', v: (a.t === 'null' || b.t === 'null' ? a.t === b.t : a.v === b.v) === (e.op === '==') }; }
+      case 'refeq': {
+        const a = ev(e.a), b = ev(e.b); if (a.t === 'null' || b.t === 'null') return { t: 'bool', v: (a.t === b.t) === (e.op === '==') };
+        if (a.t === 'string' && b.t === 'string') throw new Limit('To compare two texts here, keep them in string variables.', e.line);
+        notes.push(`Both sides are references, so <code>${e.op}</code> asks: the <b>same object</b>? ${a.ref === b.ref ? `Yes, object ${a.ref}.` : `No, object ${a.ref ?? '?'} and object ${b.ref ?? '?'}. The values inside are not compared.`}`);
+        return { t: 'bool', v: (a.ref === b.ref) === (e.op === '==') };
+      }
+      case 'bin': {
+        const a = ev(e.a).v, b = ev(e.b).v, o = e.op;
+        if ((o === '/' || o === '%') && e.t !== 'double' && b === 0) throw new Throw('DivideByZeroException', 'Attempted to divide by zero.');
+        if ((o === '/' || o === '%') && b === 0) throw new Limit('A double divided by 0 gives Infinity or NaN. This page does not show those.', e.line);
+        return num(e.t, o === '+' ? a + b : o === '-' ? a - b : o === '*' ? a * b : o === '/' ? (e.t === 'double' ? a / b : Math.trunc(a / b)) : a % b, e.line);
+      }
+      case 'newa': return mk('int[]', e.xs.map(x => ev(x).v));
+      case 'newn': { const n = ev(e.n).v; if (n < 0 || n > 8) throw new Limit('Use 0 to 8 elements in an array.', e.line); return mk('int[]', Array(n).fill(0)); }
+      case 'index': { const [o, i] = cell(e); return { t: 'int', v: o.v[i] }; }
+      case 'len': { const v = ev(e.e); if (v.t === 'null') throw new Throw('NullReferenceException', 'Object reference not set to an instance of an object.'); return { t: 'int', v: v.v.length }; }
+    }
+  }
+  const obj = v => heap.find(o => o.id === v.ref);
+  function cell(e, rhs) { const a = ev(e.a), i = ev(e.i).v, r = rhs && ev(rhs); if (a.t === 'null') throw new Throw('NullReferenceException', 'Object reference not set to an instance of an object.'); const o = obj(a); if (i < 0 || i >= o.v.length) throw new Throw('IndexOutOfRangeException', 'Index was outside the bounds of the array.'); return [o, i, r]; }
+  const keep = (v, name) => { // what the variable receives, and a sentence about it
+    if (v.t === 'string' && !v.ref) v = mk('string', v.v);
+    if (v.t === 'null') { notes.push(`<code>${name}</code> refers to nothing (null).`); return v; }
+    if (v.ref) notes.push(`<code>${name}</code> now holds a <b>reference</b> to object ${v.ref}.`); else notes.push(`<code>${name}</code> holds the value ${fmt(v)} itself.`);
+    return v;
+  };
+  function exec(list) {
+    for (const s of list) {
+      notes = [];
+      if (s.k === 'try') {
+        const n = vars.length; add(s.line, 'A <code>try</code> block starts. If a line in it fails, the program looks for a fitting <code>catch</code>.');
+        try { exec(s.body); vars.length = n; } catch (x) {
+          if (!(x instanceof Throw)) throw x; vars.length = n;
+          const c = s.cs.find(c => c.x === x.x || c.x === 'Exception'); if (!c) throw x;
+          add(c.line, `This <code>catch</code> fits ${x.x}. The program goes on here instead of stopping.`, 'warn'); exec(c.b); vars.length = n;
+        }
+        continue;
+      }
+      try {
+        if (s.k === 'print') { const v = ev(s.e), t = fmt(v); out += t + '\n'; if (v.ref && s.e.t === 'object') notes.unshift(`<code>WriteLine</code> follows the reference to object ${v.ref}.`); add(s.line, `${notes.join(' ')} Printed: <b>${esc(t) || '(an empty line)'}</b>`); }
+        else if (s.k === 'decl') { if (vars.length > 9) throw new Limit('Use at most 10 variables here.', s.line); const v = ev(s.e); const x = s.v; x.val = keep(v, x.n); x.hot = true; vars.push(x); add(s.line, notes.join(' '), /Boxing|Unboxing/.test(notes.join()) ? 'ok' : ''); }
+        else if (s.to.k === 'index') { const [o, i, v] = cell(s.to, s.e); o.v = [...o.v]; o.v[i] = v.v; vars.forEach(x => { if (x.val.ref === o.id) x.val.v = o.v; }); o.hot = true; o.hotCell = i; const who = vars.filter(x => x.val.ref === o.id).map(x => x.n); add(s.line, `${notes.join(' ')} Element ${i} of object ${o.id} becomes ${v.v}.${who.length > 1 ? ` ${who.join(' and ')} refer to this one object, so all of them see the change.` : ''}`, 'ok'); }
+        else { const v = ev(s.e), x = s.to.v, boxed = vars.some(y => y !== x && y.val.ref) && VAL.has(x.t); x.val = keep(v, x.n); x.hot = true; add(s.line, notes.join(' ') + (boxed ? ' Nothing on the heap changes.' : ''), /Boxing|Unboxing/.test(notes.join()) ? 'ok' : ''); }
+      } catch (x) {
+        if (x instanceof Throw && !x.seen) { x.seen = true; add(s.line, `${notes.join(' ')} <b>${x.x}:</b> ${esc(x.message)}${x.x === 'InvalidCastException' ? ` ${why(s)}` : ''}`, 'bad'); }
+        throw x;
+      }
+    }
+  }
+  function why(s) { let r = ''; const walk = e => { if (!e || typeof e !== 'object' || r) return; if ((e.k === 'unbox' || e.k === 'down') && e.e.k === 'var') r = `The ${VAL.has(e.e.v.val.t) ? 'box holds' : 'object is'} ${short(e.e.v.val.t)}, not ${short(e.t)}. ${e.k === 'unbox' && VAL.has(e.e.v.val.t) ? 'Unboxing' : 'A cast from object'} does not convert.`; if (e.k === 'var') return; Object.values(e).forEach(x => Array.isArray(x) ? x.forEach(walk) : walk(x)); }; walk(s.to); walk(s.e); return r; }
+  add(undefined, 'Nothing has run yet. Predict the output, then press Step.');
+  try { exec(prog); notes = []; add(undefined, 'The program ends normally.', 'ok'); } catch (x) { if (!(x instanceof Throw)) throw x; add(undefined, `Nobody caught the ${x.x}, so the program stops here.`, 'bad'); }
+  return fs;
+}
+
+const EX = {
+  'Listing 2.3: a box holds its own copy': 'int marks = 75;\nobject box = marks;\nmarks = 80;\nConsole.WriteLine(box);\nint back = (int)box;\nConsole.WriteLine(back + 5);\ntry\n{\n    long wrong = (long)box;\n}\ncatch (InvalidCastException)\n{\n    Console.WriteLine("Wrong type");\n}',
+  'Check yourself 1: box or not?': 'object o = 3.5;\nobject s = "Ram";\ndouble d = (double)o;',
+  'Two boxes, or two references?': 'int marks = 75;\nobject a = marks;\nobject b = marks;\nobject c = a;\nConsole.WriteLine(a == b);\nConsole.WriteLine(a == c);',
+  'Copy a value, copy a reference': 'int x = 60;\nint y = x;\ny = 99;\nConsole.WriteLine(x);\nint[] p = new int[] { 60, 70 };\nint[] q = p;\nq[0] = 99;\nConsole.WriteLine(p[0]);',
+};
+function begin() {
+  $('err').textContent = ''; const src = $('src').value.replace(/\t/g, '    ').replace(/\s+$/, ''), lines = src.split('\n');
+  try { if (lines.length > 30) throw new Limit('Use at most 30 lines here.', 30); load(run(compile(src), lines)); return true; }
+  catch (e) { if (!(e instanceof CsErr)) throw e; $('err').textContent = `Line ${(e.line || 0) + 1}: ${e.message}`; return false; }
+}
+function draw(f) { memory($('pic'), f.vars, f.objs); $('out').textContent = f.out; $('nBox').textContent = f.boxes; $('nUn').textContent = f.uns; }
+$('ex').innerHTML = Object.keys(EX).map(k => `<option>${esc(k)}</option>`).join('');
+function reset() { $('src').value = EX[$('ex').value]; begin(); }
+$('ex').onchange = reset;
+$('bStart').onclick = () => { if (begin()) toStage(); };
+reset();
+
+window.csRun = t => { $('src').value = t; if (!begin()) return 'ERR ' + $('err').textContent; const l = frames.at(-1), p = frames.at(-2); return l.out + (l.kind === 'bad' ? '!' + /<b>(\w+):/.exec(p.msg)[1] + '\n' : ''); };
+window.selfTest = async () => {
+  const go1 = t => { $('src').value = t; $('bStart').click(); if ($('err').textContent) return $('err').textContent; while (at < frames.length - 1) $('bStep').click(); return $('out').textContent; };
+  const ex = k => EX[Object.keys(EX).find(x => x.startsWith(k))], cnt = () => $('nBox').textContent + '/' + $('nUn').textContent;
+  same(go1(ex('Listing')), '75\n80\nWrong type\n', 'Listing 2.3'); same(cnt(), '1/1', 'boxings/unboxings');
+  const f = frames[3]; same(f.vars.map(v => v.name + '=' + (v.ref ? '#' + v.ref : v.val)).join(' ') + ' ' + f.objs[0].type + ' ' + f.objs[0].val, 'marks=80 box=#1 Int32 75', 'the box keeps 75');
+  same(go1(ex('Listing').replace('(long)box', '(long)(int)box')), '75\n80\n', 'callout: unbox first, then widen'); same(cnt(), '1/2', 'callout count');
+  go1(ex('Check')); same(cnt(), '1/1', 'check 1: (a) boxes, (b) does not, (c) unboxes');
+  same(go1(ex('Two')), 'False\nTrue\n', 'two boxes'); same(go1(ex('Copy')), '60\n99\n', 'value and reference copy');
+  go1('object b = 5;\nlong w = (long)b;'); same(/nobody caught/i.test($('msg').textContent), true, 'uncaught'); same(/Specified cast is not valid/.test(frames.at(-2).msg), true, 'message');
+  same(go1('object b = 5;\nint n = b;'), "Line 2: error CS0266: Cannot implicitly convert type 'object' to 'int'. An explicit conversion exists (are you missing a cast?)", 'missing cast');
+  same(go1('int n = "Ram";'), "Line 1: error CS0029: Cannot implicitly convert type 'string' to 'int'", 'text in int');
+  for (const [t, c] of [['object o = 5;\nlong w = 2147483647 + 1;', 'Line 2: error CS0220'], ['int n = (int)3000000000L;', 'Line 1: error CS0221'], ['long n = 3000000000;', 'Line 1: C# reads 3000000000 as a uint'], ['int n = n + 1;', 'Line 1: error CS0165'], ['int n = 1;\ntry\n{\n    int n = 2;\n}\ncatch (Exception)\n{\n}', 'Line 4: error CS0136'], ['try\n{\n    int n = 2;\n}\ncatch (Exception)\n{\n}\nint n = 1;', 'Line 3: error CS0136'], ['try\n{\n}\ncatch (Exception)\n{\n}\ncatch (InvalidCastException)\n{\n}', 'Line 7: error CS0160'], ['int class = 5;', 'Line 1: error CS1001']]) same(go1(t).startsWith(c), true, c);
+  same(go1('string s = (string)null + 5;\nConsole.WriteLine(s);'), '5\n', 'a cast of null keeps its type'); go1('long n = (long)(object)null;'); same(/NullReferenceException/.test(frames.at(-2).msg), true, 'unboxing null');
+  same(/CS0103/.test(go1('int n = m;')), true, 'unknown name'); same(/CS1002/.test(go1('int n = 5')), true, 'semicolon'); same(/at least one/.test(go1('')), true, 'empty');
+  same(go1('object s = "<img src=x onerror=alert(1)>";\nConsole.WriteLine(s);'), '<img src=x onerror=alert(1)>\n', 'markup is shown as text'); same(frames.some(f => /<img/.test(f.msg)), false, 'no markup inserted');
+  $('ex').selectedIndex = 0; reset();
+};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+{
+  "unit": 4,
+  "verdict": "PASS",
+  "score": 8.9,
+  "criteria": {
+    "accuracy": 9,
+    "coverage": 9,
+    "clarity": 9,
+    "active_learning": 8,
+    "examples_visuals": 9,
+    "exam_readiness": 9
+  },
+  "verify_script": "exit 0; lint 0 errors, 0 warnings, 132% length. Programs are extracted from the notes, compiled and their output compared; the access table is tested cell by cell with two assemblies. Planted errors: 'Card: Rs. 1520' caught; private protected = Yes for a derived class in another assembly caught; Q13 prose 'would give 8000 for Sita' NOT caught. Extra plants also NOT caught: CS1061 changed to CS0122 in the Listing 4.7 comment, and Q11 prose exit code 2 changed to 3. The script checks these facts about C#, but compares them with constants in the script and not with the text. Independently recomputed the Listing 4.8, Try 4.4 and Q15 totals. Independently ran: a multi-level override, override versus new, constructor and field-initialiser order, Equals without GetHashCode (set keeps 2), boxing a struct through an interface, is/as with null, and Room overflow. All six figures rendered and were inspected.",
+  "issues": [
+    {
+      "severity": "minor",
+      "location": "4.3 try callout (ExamResult) and its answer",
+      "problem": "It repeats Listing 2.9 of Unit 2: the same Marks property, 0 to 100 range and message 'Marks must be 0 to 100'. A student can copy the set from Unit 2, so it gives little practice in the new ideas.",
+      "fix": "Use new data, e.g. a WaterTank with get-only Capacity, Litres { get; private set; }, a method Fill(int litres) that refuses an overflow, and computed IsFull. Update the answer and its output."
+    },
+    {
+      "severity": "minor",
+      "location": "4.4 'Deriving a class', paragraph on virtual and override; Listing 4.5",
+      "problem": "The text says the base class must mark the method virtual. But Intern overrides Student.Describe, which is marked override, not virtual. A student may think this breaks the rule.",
+      "fix": "Add: 'An override method stays virtual, so a class further down can override it again, as Intern does in Listing 4.5, unless it is sealed.'"
+    },
+    {
+      "severity": "minor",
+      "location": "4.4 Figure 4.5, last box 'Run the object's override of M'",
+      "problem": "The object's class may have no override of its own. The CLR then runs the nearest inherited version.",
+      "fix": "Change the label to 'Run most derived<br/>override of M' and add after the figure: 'If the object's class has no override, the nearest version above it runs.'"
+    },
+    {
+      "severity": "minor",
+      "location": "4.1 check question 3 and its answer",
+      "problem": "The question does not say where 's1 = null;' is placed. After the last use of s3, an optimised build may free the object although s3 is still in scope, so a flat 'No' is not always right.",
+      "fix": "Ask: 'Suppose s1 = null; is added just before s3.MarkPresent();. Can the garbage collector free Asha's object at that point?' The present answer is then exact."
+    },
+    {
+      "severity": "minor",
+      "location": "4.1 'What new does in memory'",
+      "problem": "The stack and heap statements are correct, but the notes never say where value-type fields are stored. Students often conclude that every int is on the stack, although Figure 4.2 shows Semester on the heap.",
+      "fix": "Add after Figure 4.2: 'Semester is an int, but it is a field, so it is stored inside the object on the heap. Value types are not always on the stack.'"
+    },
+    {
+      "severity": "minor",
+      "location": "4.1 Example 'A Student class at work', Shift+Alt+C [verify]",
+      "problem": "The shortcut could not be confirmed. Microsoft Learn's list of default shortcuts (General profile) has no entry for Add Class; it lists Shift+Alt+C for other commands. It does list Ctrl+Shift+A for Project.AddNewItem.",
+      "fix": "Write: 'or choose Project > Add Class (or press Ctrl+Shift+A and choose Class)'. Delete the shortcut and the [verify] sentence, or keep them until the teacher has tried it on a lab PC."
+    },
+    {
+      "severity": "minor",
+      "location": "Answers Q11, class Room",
+      "problem": "Area can overflow silently: 100000 x 100000 gives 1410065408 in a real run, with exit code 0.",
+      "fix": "Use 'public long Area => (long)Length * Breadth;'. The sample output does not change."
+    },
+    {
+      "severity": "minor",
+      "location": "Answers Q10",
+      "problem": "The model answer has about 340 words including its table; the 5-mark pattern is 250.",
+      "fix": "Cut the paragraph 'There is a price on each side' or the last paragraph."
+    },
+    {
+      "severity": "minor",
+      "location": "units/unit-04.verify.py, probes and variants",
+      "problem": "Error codes and prose results are compared with constants in the script, so a wrong value in the notes passes (see verify_script).",
+      "fix": "For each probe and variant, also assert that the sentence stating the result occurs in MD, e.g. 'error CS1061: Notice', 'CS0108 and CS0114', 'would give 50000 for Sita', 'and returns 2'."
+    }
+  ],
+  "strengths": [
+    "The access-modifier table, override/new behaviour, hash code rule and C# 7.3 interface rules are correct; references to Unit 1 Section 1.5 and Unit 2 Sections 2.8 and 2.9 match."
+  ]
+}

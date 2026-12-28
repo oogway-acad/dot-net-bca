@@ -1,0 +1,72 @@
+Source: Bca-8/BCA VIII SEM 2081 NEW.pdf (Purbanchal University, BCA Year IV Semester II), transcribed by eye from the scan.
+
+Dot Net Programming (BCA478CO)
+Theory 3, Tutorial 1, Practical 2 hrs/week. Internal theory 20, internal practical 20, final theory 60, total 100.
+Objective: Provide both theoretical and practical knowledge on Dot Net Programming.
+
+Unit 1: Overviews of VB.NET and C#.NET Language [4 Hrs]
+  1.1 Introduction to .Net Framework
+  1.2 Introduction to C# and VB
+  1.3 Main components of .Net Framework
+  1.4 Scope of .Net Technology
+  1.5 Building Blocks of .NET Platform (CLR, CTS and CLS)
+  1.6 The Role of .NET Class Libraries
+Unit 2: Language Basics [4 Hrs]
+  2.1 Variables and Data Types
+  2.2 String and String Builder
+  2.3 Boxing and Unboxing
+  2.4 Operators
+  2.5 Control statements
+  2.6 Arrays and Strings
+  2.7 Procedure and Functions
+  2.8 Exception Handling
+  2.9 Encapsulation, Static Members
+Unit 3: Developing Console Application [4 Hrs]
+  3.1 Entry Point Method - Main
+  3.2 Command line parameters
+  3.3 Compiling and Building Projects
+  3.4 Using control statements in Console Application
+Unit 4: Essentials of Object-Oriented Programming [6 Hrs]
+  4.1 Object and Class definition working
+  4.2 Understanding Identity, State and Behavior
+  4.3 Using encapsulation to combine methods and data in a single class
+  4.4 Inheritance and Polymorphism with interface
+Unit 5: WinForms [12 Hrs]
+  5.1 Introduction
+  5.2 Basic controls
+  5.3 Menu and Context Menus
+  5.4 Menu Strip, Toolbar Strip
+  5.5 Group box and Panel
+  5.6 ListBox
+  5.7 RadioButton and CheckBox
+  5.8 Graphics and GDI
+  5.9 Timer
+  5.10 SDI and MDI Applications
+  5.11 Dialog box (Modal and Modeless)
+  5.12 Form Inheritance
+  5.13 Developing Custom, composite controls
+  5.14 Field Validator Control
+  5.15 Events - Types and Handling
+  5.16 Exception Handling
+Unit 6: Data Access Using ADO.NET [8 Hrs]
+  6.1 Comparison between ADO and ADO.NET
+  6.2 ADO.NET Concept and Overviews
+  6.3 Working with connection, Command, DataReader
+  6.4 Working with Dataset
+  6.5 Adding, Deleting and Modifying records in Dataset
+  6.6 Using DataView
+  6.7 Working with DataGridView
+Unit 7: Web Application [7 Hrs]
+  7.1 Basic Concepts of Web Application Development
+  7.2 Implementing session and cookies
+  7.3 Client and server side validation
+  7.4 Building Web Application
+
+Weekly: 3 theory, 1 tutorial, 2 practical hours. Assessment: internal theory 20, internal practical 20, final theory 60 (total 100). Lab (at least 12 labs): introduction to IDE; Windows and Web Forms; events and event handling; controls and validations; web application development; database connectivity with different DBMS; error handling.
+
+Reference books:
+  Jose Mojica, C# & VB.NET Conversion Pocket Reference, O'Reilly Media
+  Evangelos Petroutsos, Mastering Visual Basic .NET, BPB Publications
+  Bill Evjen, Scott Hanselman, Devin Rader, Farhan Muhammad, Srinivasa Sivakumar, Professional ASP.NET 2.0 Special Edition, Wrox, ISBN 978-0-470-04178-9
+  , ASP.NET Unleashed, Sams Publishing
+  , ASP.NET for Beginners, Wrox

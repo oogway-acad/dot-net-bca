@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawing with Graphics and OnPaint</title>
+<meta name="description" content="A simulated WinForms window. Follow the bar chart of Listing 5.13 call by call, add your own drawing call, and see what stays after Invalidate() or after minimising.">
+<meta name="topic" content="5.8">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.err, .msg { overflow-wrap: anywhere; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+.sim { font-size: 13px; color: var(--warn); margin: 4px 0 0; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); margin-bottom: 8px; cursor: pointer; }
+.chk input { margin: 4px 0 0; flex: none; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { flex: 1 1 auto; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 150px; overflow-y: auto; } }
+.win { border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; max-width: 420px; margin: 0 auto; background: var(--panel); }
+.win .tb { display: flex; justify-content: space-between; padding: 4px 10px; font-size: 14px; border-bottom: 1px solid var(--line); }
+.win svg { display: block; width: 100%; }
+.win.min svg { visibility: hidden; }
+.win.min .tb::after { content: "(minimised)"; color: var(--bad); font-weight: 700; }
+.win text.ax { font: 10px ui-monospace, monospace; fill: var(--muted); }
+.win text.dim { font: 700 11px ui-monospace, monospace; fill: #b3261e; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+#code { max-height: 440px; overflow-y: auto; }
+@media (max-width: 899px) { #code { max-height: 260px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Drawing with Graphics and OnPaint</h1>
+  <p>(0, 0) is the top-left corner, and y grows downwards. Only what <code>OnPaint</code> draws comes back after a repaint.</p>
+  <p class="sim">Simulation: this page imitates the window of Listing 5.13. Real text looks slightly different.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>The data</h2>
+    <div class="field"><label for="marks">New values for the field marks</label>
+      <input id="marks" type="text" value="80, 45, 62" autocomplete="off"></div>
+    <div class="btns"><button id="bSet">Change the field</button><button id="bInv">Invalidate()</button></div>
+    <h2>The window</h2>
+    <div class="btns"><button id="bMin">Minimise, then restore</button></div>
+    <h2>Your own drawing call</h2>
+    <div class="field"><label for="tpl">Examples</label><select id="tpl"></select></div>
+    <div class="field"><label for="call">Call</label>
+      <textarea id="call" rows="3" style="width:100%;white-space:pre-wrap" spellcheck="false" autocapitalize="off"></textarea></div>
+    <div class="btns"><button id="bAdd">Add to OnPaint</button><button id="bCg">Draw once with CreateGraphics()</button></div>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">1 to 4 marks from 0 to 100. Calls: <code>DrawLine</code>, <code>DrawRectangle</code>, <code>FillRectangle</code>, <code>DrawEllipse</code>, <code>FillEllipse</code>, <code>FillPie</code>, <code>DrawString</code>.</p>
+  </section>
+
+  <section class="panel stage" aria-label="The window">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div class="two">
+      <div><div class="win" id="win"><div class="tb"><span>Marks</span><span aria-hidden="true">_ □ ×</span></div><svg id="svg" viewBox="-30 -32 300 306" role="img" aria-label="Drawing area of the window"></svg></div>
+        <h2>State</h2><dl class="state"><dt>field marks</dt><dd id="sMarks"></dd><dt>on the screen</dt><dd id="sScreen"></dd><dt>now drawing</dt><dd id="sNow"></dd></dl></div>
+      <div><h2>Code running</h2><pre id="code" tabindex="0" aria-label="C# code"></pre></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+// The page has no fixed program: each button adds steps to the end, and Back can return to any of them.
+function act(fs) {
+  stop(); const n = frames.length; frames = frames.concat(fs);
+  if (frames.length > 400) { const cut = frames.length - 400; frames = frames.slice(cut); go(n - cut); } else go(n);
+}
+
+const COLORS = ['Black', 'White', 'Red', 'Green', 'Blue', 'Orange', 'Yellow', 'Purple', 'Gray', 'Brown', 'Pink', 'Navy', 'Teal', 'Gold', 'SteelBlue', 'LightGreen', 'LightGray', 'DarkBlue', 'DarkRed', 'DarkGreen'];
+const CALLS = { DrawLine: ['pen', 'x1', 'y1', 'x2', 'y2'], DrawRectangle: ['pen', 'x', 'y', 'width', 'height'], FillRectangle: ['brush', 'x', 'y', 'width', 'height'], DrawEllipse: ['pen', 'x', 'y', 'width', 'height'], FillEllipse: ['brush', 'x', 'y', 'width', 'height'], FillPie: ['brush', 'x', 'y', 'width', 'height', 'start', 'sweep'], DrawString: ['text', 'Font', 'brush', 'x', 'y'] };
+const TPL = { 'Pass line at 40 marks (Your turn)': 'g.DrawLine(Pens.Red, 20, 150, 240, 150);', 'Pie slice (Check yourself 2)': 'g.FillPie(Brushes.Orange, 0, 0, 100, 100, 0, 90);', 'Circle': 'g.DrawEllipse(Pens.Green, 120, 10, 60, 60);', 'Rectangle': 'g.DrawRectangle(Pens.Purple, 10, 10, 240, 240);', 'Text': 'g.DrawString("BCA", Font, Brushes.Navy, 200, 5);' };
+let marks, extra, screen; // field of the form, extra lines in OnPaint, what the window shows now
+
+function parse(t) { // one drawing call -> { f, color, n: numbers, text, src }
+  const m = /^\s*(?:e\.Graphics|g)\s*\.\s*(\w+)\s*\(([^]*)\)\s*;\s*$/.exec(t); if (!t.trim()) throw Error('Type a drawing call first.');
+  if (!m) throw Error('Write one call that starts with g. and ends with ); for example g.DrawLine(Pens.Red, 20, 150, 240, 150);');
+  const f = m[1], P = CALLS[f]; if (!P) throw Error(`This page does not know g.${f.slice(0, 30)}. Look at the list of calls below.`);
+  const a = m[2].match(/"[^"\\\n]*"|[^,"]+/g)?.map(x => x.trim()).filter(Boolean) || [], how = `${f}(${P.join(', ')})`;
+  if (a.length !== P.length) throw Error(`Here the call needs ${P.length} values: ${how}. You gave ${a.length}.`);
+  const r = { f, src: `g.${f}(${a.join(', ')});`, n: [] };
+  P.forEach((p, i) => {
+    const x = a[i].replace(/\s/g, '');
+    if (p === 'pen' || p === 'brush') {
+      const c = /^(Pens|Brushes)\.(\w+)$/.exec(x), want = p === 'pen' ? 'Pens' : 'Brushes';
+      if (!c) throw Error(`The first colour must be written as ${want}.Red or another name.`);
+      if (c[1] !== want) throw Error(`${f} needs a ${p}, not a ${p === 'pen' ? 'brush' : 'pen'}. Write ${want}.${c[2].slice(0, 20)}. A pen draws lines, a brush fills.`);
+      if (!COLORS.includes(c[2])) throw Error(`This page knows these colours: ${COLORS.join(', ')}.`); r.color = c[2];
+    } else if (p === 'text') { if (!/^".{1,20}"$/.test(a[i])) throw Error('The first value must be a text in double quotes with 1 to 20 characters.'); r.text = a[i].slice(1, -1); }
+    else if (p === 'Font') { if (x !== 'Font') throw Error('Use the font of the form here: write Font.'); }
+    else { if (!/^-?\d{1,4}$/.test(x)) throw Error(`${p} must be a whole number.`); const v = +x; if (/width|height/.test(p) && v < 1) throw Error(`${p} must be 1 or more.`); r.n.push(v); }
+  });
+  return r;
+}
+function shape(s, hot) { // one call as SVG
+  const n = s.n, c = s.color.toLowerCase(), w = s.w || 1; let o = '', d = '';
+  const dim = (x, y, t, a = 'start') => { d += `<text class="dim" x="${Math.max(-8, Math.min(252, x))}" y="${Math.max(-4, Math.min(266, y))}" text-anchor="${a}">${t}</text>`; }, dot = (x, y) => { d += `<circle cx="${x}" cy="${y}" r="3" fill="#b3261e"/>`; };
+  if (s.f === 'DrawLine') { o = `<line x1="${n[0]}" y1="${n[1]}" x2="${n[2]}" y2="${n[3]}" stroke="${c}" stroke-width="${w}"/>`; dot(n[0], n[1]); dot(n[2], n[3]); dim(n[0], n[1] + 16, `(${n[0]}, ${n[1]})`); dim(n[2], n[3] + 16, `(${n[2]}, ${n[3]})`, 'end'); }
+  else if (s.f === 'DrawString') { o = `<text x="${n[0] + 2}" y="${n[1] + 12}" font-size="13" font-family="sans-serif" fill="${c}">${esc(s.text)}</text>`; dot(n[0], n[1]); dim(n[0] - 5, n[1] + 4, `(${n[0]}, ${n[1]})`, 'end'); }
+  else {
+    const [x, y, W, H] = n, fill = s.f.startsWith('Fill') ? c : 'none', st = fill === 'none' ? `stroke="${c}" stroke-width="${w}"` : '';
+    if (s.f.endsWith('Rectangle')) o = `<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="${fill}" ${st}/>`;
+    else if (s.f === 'FillPie' && Math.abs(n[5]) < 360) {
+      const p = a => { const t = a * Math.PI / 180, r = 1 / Math.hypot(Math.cos(t) / (W / 2), Math.sin(t) / (H / 2)); return `${(x + W / 2 + r * Math.cos(t)).toFixed(2)} ${(y + H / 2 + r * Math.sin(t)).toFixed(2)}`; };
+      o = `<path d="M${x + W / 2} ${y + H / 2}L${p(n[4])}A${W / 2} ${H / 2} 0 ${Math.abs(n[5]) > 180 ? 1 : 0} ${n[5] > 0 ? 1 : 0} ${p(n[4] + n[5])}Z" fill="${c}"/>`;
+    } else o = `<ellipse cx="${x + W / 2}" cy="${y + H / 2}" rx="${W / 2}" ry="${H / 2}" fill="${fill}" ${st}/>`;
+    d += `<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="none" stroke="#b3261e" stroke-dasharray="4 3"/>`; dot(x, y);
+    dim(x - 3, y - 5, `(${x}, ${y})`, x > 60 ? 'middle' : 'start'); dim(x + W + 4, y + H / 2 + 4, `${H} high`, x + W > 200 ? 'end' : 'start'); dim(x + W / 2, y + H - 5, `${W} wide`, 'middle');
+  }
+  return hot ? o + '\0' + d : o;
+}
+const where = (s) => { const [x, y, x2, y2] = s.n; if (s.f === 'DrawLine') return Math.min(x, x2) >= 260 || Math.min(y, y2) >= 260 || Math.max(x, x2) < 0 || Math.max(y, y2) < 0 ? ' It lies outside the window, so nothing is visible.' : ''; return x >= 260 || y >= 260 || (s.n.length > 4 || /Rect|Ell/.test(s.f) ? x + s.n[2] <= 0 || y + s.n[3] <= 0 : false) ? ' It lies outside the window, so nothing is visible.' : ''; };
+const CODE = () => ['protected override void OnPaint(PaintEventArgs e)', '{', '    base.OnPaint(e);', '    Graphics g = e.Graphics;', '    Rectangle[] bars = BarLayout.GetBars(marks, 30, 230);', '    using (Pen axis = new Pen(Color.Black, 2))', '    using (Brush fill = new SolidBrush(Color.SteelBlue))', '    {', '        g.DrawLine(axis, 20, 230, 240, 230);', '        for (int i = 0; i < bars.Length; i++)', '        {', '            g.FillRectangle(fill, bars[i]);', '            g.DrawString(marks[i].ToString(), Font, Brushes.Black,', '                         bars[i].X + 8, bars[i].Y - 18);', '        }', '    }', ...extra.map(s => '    ' + s.src), '}'];
+const snap = (o) => ({ marks: [...marks], screen: [...screen], ...o });
+function paint(first) { // the frames of one run of OnPaint
+  const code = CODE(), fs = []; screen = [];
+  const add = (line, msg, kind, s) => { if (s) screen.push(s); fs.push(snap({ code, line, msg, kind, hot: s })); };
+  add(0, `${first} WinForms clears the window and calls <b>OnPaint</b>.`, 'warn');
+  add(4, `<code>GetBars</code> works out the rectangles from the <b>field</b> <code>marks</code>: ${marks.join(', ')}.`);
+  add(8, 'The base line goes from (20, 230) to (240, 230). Both ends have the same y, so it is level.', '', { f: 'DrawLine', n: [20, 230, 240, 230], color: 'Black', w: 2, src: 'g.DrawLine(axis, 20, 230, 240, 230);' });
+  marks.forEach((m, i) => {
+    const h = m * 2, x = 30 + i * 60, y = 230 - h;
+    add(11, `Bar ${i}: height ${m} × 2 = <b>${h}</b>, top edge y = 230 − ${h} = <b>${y}</b>, x = 30 + ${i} × 60 = <b>${x}</b>.${h ? '' : ' A height of 0 shows nothing.'}`, 'ok', { f: 'FillRectangle', n: [x, y, 40, h], color: 'SteelBlue', src: `bars[${i}] = {X=${x},Y=${y},Width=40,Height=${h}}` });
+    add(12, `The text ${m} starts at (${x} + 8, ${y} − 18) = (${x + 8}, ${y - 18}), above the bar.`, '', { f: 'DrawString', n: [x + 8, y - 18], color: 'Black', text: String(m), src: `DrawString("${m}", …, ${x + 8}, ${y - 18})` });
+  });
+  extra.forEach((s, i) => add(16 + i, `Your own line: ${explain(s)}${where(s)}`, 'ok', s));
+  add(code.length - 1, 'OnPaint is finished. The window waits for the next request to paint.');
+  return fs;
+}
+function explain(s) {
+  const n = s.n; if (s.f === 'DrawLine') return `from (${n[0]}, ${n[1]}) to (${n[2]}, ${n[3]}).`;
+  if (s.f === 'DrawString') return `the text starts at (${n[0]}, ${n[1]}).`;
+  return `left edge x = ${n[0]}, top edge y = ${n[1]}, ${n[2]} wide and ${n[3]} high${s.f === 'FillPie' ? `. The slice starts at ${n[4]}° (0° points right) and turns ${Math.abs(n[5])}° ${n[5] < 0 ? 'anticlockwise' : 'clockwise'}` : ''}.`;
+}
+function draw(f) {
+  let g = '<rect x="0" y="0" width="260" height="260" fill="#f0f0f0"/>', ax = '';
+  for (let k = 0; k <= 250; k += 50) { g += `<path d="M${k} 0V260M0 ${k}H260" stroke="#d4d4d4" stroke-width=".7"/>`; ax += `<text class="ax" x="${k}" y="-5" text-anchor="middle">${k}</text>${k ? `<text class="ax" x="-5" y="${k + 3}" text-anchor="end">${k}</text>` : ''}`; }
+  ax += '<text class="ax" x="266" y="-20" text-anchor="end">x →</text><text class="ax" x="-5" y="268" text-anchor="end">y ↓</text>';
+  let over = ''; const body = f.screen.map(s => { const [o, d] = shape(s, s === f.hot).split('\0'); if (d) over = d; return o; }).join('');
+  $('svg').innerHTML = `${g}<svg x="0" y="0" width="260" height="260" viewBox="0 0 260 260" style="overflow:hidden">${body}</svg>${ax}${over}`;
+  $('win').classList.toggle('min', !!f.min);
+  const bars = f.screen.filter(s => s.f === 'DrawString' && /…/.test(s.src)).map(s => s.text);
+  $('sMarks').textContent = '{ ' + f.marks.join(', ') + ' }'; $('sScreen').textContent = f.min ? 'not visible' : bars.length ? `bars for ${bars.join(', ')}${f.screen.some(s => s.once) ? ', and a drawing from CreateGraphics' : ''}` : 'empty'; $('sNow').textContent = f.hot ? f.hot.src : '–';
+  const on = $('code').querySelector('.on'); if (on) $('code').scrollTop = on.offsetTop - $('code').offsetTop - $('code').clientHeight / 2;
+}
+const settle = () => { stop(); $('err').textContent = ''; };
+function guard(fn) { return () => { settle(); try { fn(); toStage(); } catch (e) { if (e.constructor !== Error) throw e; $('err').textContent = e.message; } }; }
+function readMarks() { const a = $('marks').value.split(',').map(x => x.trim()); if (!$('marks').value.trim()) throw Error('Type 1 to 4 marks first.'); if (a.length > 4 || a.some(x => !/^\d{1,3}$/.test(x) || +x > 100)) throw Error('Type 1 to 4 whole numbers from 0 to 100, separated by commas.'); return a.map(Number); }
+$('bSet').onclick = guard(() => { const n = readMarks(), old = marks.join(); marks = n; act([snap({ code: ['// in a button handler', `marks = new[] { ${marks.join(', ')} };`], line: 1, kind: 'warn', msg: `The field now holds ${marks.join(', ')}.${old === marks.join() ? ' These are the old values.' : ' The picture is still the old one: nobody asked the window to paint again.'}` })]); });
+$('bInv').onclick = guard(() => act([snap({ code: ['// in a button handler', 'Invalidate();'], line: 1, msg: '<code>Invalidate()</code> only asks for a repaint. A paint message will follow.' }), ...paint('The paint message arrives.')]));
+$('bMin').onclick = guard(() => { const lost = screen.some(s => s.once); act([snap({ min: true, code: ['// no code of yours runs'], msg: 'The window is minimised. Windows does not keep its picture.' }), ...paint(`The window is shown again, so a paint message arrives.${lost ? ' The drawing from CreateGraphics is gone.' : ''}`)]); if (lost) { frames.at(-1).msg += ' It did not draw your <code>CreateGraphics</code> picture, because that call is not in <code>OnPaint</code>.'; frames.at(-1).kind = 'bad'; } });
+$('bAdd').onclick = guard(() => { const s = parse($('call').value); if (extra.length >= 5) throw Error('OnPaint already has 5 extra lines. Press Reset to start again.'); extra.push(s); act(paint('You add the line to OnPaint and start the program again.')); });
+$('bCg').onclick = guard(() => { const s = { ...parse($('call').value), once: true }; screen.push(s); act([snap({ code: ['// in a button handler', 'using (Graphics g = CreateGraphics())', '{', `    ${s.src}`, '}'], line: 3, hot: s, kind: 'ok', msg: `Drawn at once: ${explain(s)}${where(s) || ' It looks right.'} Now minimise and restore the window.` })]); });
+$('tpl').innerHTML = Object.keys(TPL).map(k => `<option>${k}</option>`).join(''); $('tpl').onchange = () => { $('call').value = TPL[$('tpl').value]; };
+function reset() { settle(); marks = [80, 45, 62]; extra = []; screen = []; $('marks').value = '80, 45, 62'; $('tpl').selectedIndex = 0; $('tpl').onchange(); load([snap({ code: CODE(), msg: 'The form is about to be shown. Press Step to follow the first painting.' }), ...paint('The window is shown for the first time.')]); }
+reset();
+
+window.selfTest = async () => {
+  const end = () => $('bEnd').click(), rects = () => frames[at].screen.filter(s => /^bars/.test(s.src)).map(s => s.src.slice(10)).join(' '), texts = () => frames[at].screen.filter(s => s.text && /…/.test(s.src)).map(s => s.text).join();
+  const put = (c, b) => { $('call').value = c; $(b).click(); return $('err').textContent; };
+  end(); same(rects(), '{X=30,Y=70,Width=40,Height=160} {X=90,Y=140,Width=40,Height=90} {X=150,Y=106,Width=40,Height=124}', 'GetBars table');
+  $('marks').value = '80, 70, 62'; $('bSet').click(); end(); same(texts(), '80,45,62', 'callout: field changed, picture old'); same($('sMarks').textContent, '{ 80, 70, 62 }', 'field');
+  $('bInv').click(); end(); same(texts(), '80,70,62', 'callout: after Invalidate'); same(rects().includes('{X=90,Y=90,Width=40,Height=140}'), true, 'new bar');
+  put('g.DrawLine(Pens.Red, 20, 150, 240, 150);', 'bCg'); same(frames[at].screen.filter(s => s.once).length, 1, 'CreateGraphics'); $('bMin').click(); same($('win').classList.contains('min'), true, 'minimised'); end(); same(frames[at].screen.some(s => s.color === 'Red'), false, 'gone after restore');
+  put('g.DrawLine(Pens.Red, 20, 150, 240, 150);', 'bAdd'); $('bMin').click(); end(); same(frames[at].screen.filter(s => s.color === 'Red').length, 1, 'stays in OnPaint');
+  put('g.FillPie(Brushes.Orange, 0, 0, 100, 100, 0, 90);', 'bCg'); same(/M50 50L100\.00 50\.00A50 50 0 0 1 50\.00 100\.00Z/.test($('svg').innerHTML), true, 'slice is bottom right');
+  put('g.DrawLine(Pens.Red, 300, 50, 100, 50);', 'bCg'); same(/outside/.test($('msg').textContent), false, 'a line that starts outside is partly visible'); put('g.DrawLine(Pens.Red, 300, 50, 400, 50);', 'bCg'); same(/outside/.test($('msg').textContent), true, 'a line outside');
+  same(/needs a pen/.test(put('g.DrawLine(Brushes.Red, 1, 2, 3, 4);', 'bCg')), true, 'brush for a line'); same(/needs 5 values/.test(put('g.DrawLine(Pens.Red, 1, 2);', 'bCg')), true, 'too few'); same(/Type a drawing/.test(put('', 'bAdd')), true, 'empty');
+  put('g.DrawString("<b>x", Font, Brushes.Red, 5, 5);', 'bCg'); same($('svg').querySelectorAll('b').length, 0, 'markup is text');
+  $('marks').value = '101'; $('bSet').click(); same(/from 0 to 100/.test($('err').textContent), true, 'bad mark');
+  reset();
+};
+}
+</script>
+</body>
+</html>

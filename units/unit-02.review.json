@@ -1,0 +1,44 @@
+{
+  "unit": 2,
+  "verdict": "PASS",
+  "score": 8.9,
+  "criteria": {
+    "accuracy": 9,
+    "coverage": 8.5,
+    "clarity": 9,
+    "active_learning": 9,
+    "examples_visuals": 9,
+    "exam_readiness": 9
+  },
+  "verify_script": "exit 0; lint 0 errors, 0 warnings, 5755 words (160%, at the cap). All 8 round-1 issues confirmed fixed. Independently rechecked: 0.29*100 = 28.999999999999996, cast 28, decimal 29; 573 of the 10,000 prices 0.01-100.00 lose one paisa with (int)(price*100); half-even rounding; 500500; C# 7%3*2 = 2 and VB 7 Mod 3*2 = 1; CLng on a boxed Integer; VB 100/0 = infinity; VB Listings 2.7 and 2.9 pasted as whole files with StartupObject = Module1 build and run. Planted 9 errors in temp copies: all 6 wrong numbers/outputs caught (hook 27 paisa, Listing 2.4 output, Q10 '3.5 becomes 3', double '4 bytes', 'runs 10 times', Q13(a) 29); all 3 wrong words missed ('odd neighbour', 'sign of the right operand', wrong exception name in Q5).",
+  "issues": [
+    {
+      "severity": "minor",
+      "location": "2.6 hook, 'with `Dim a(3)`, and his program prints a fourth price, 0'",
+      "problem": "As written, `Dim a(3)` has no type. With Option Strict On it does not compile (BC30209); with it Off it makes an Object array whose fourth element prints as an empty line, not 0 (both checked).",
+      "fix": "Write `Dim a(3) As Integer` in the hook (the short form in the key idea and summary is fine) and update the two matching claim patterns in unit-02.verify.py."
+    },
+    {
+      "severity": "minor",
+      "location": "2.6 table row 'Two rows, any lengths' and the jagged array paragraph",
+      "problem": "`new int[2][]` creates two empty (null) rows. The notes never show a row being created, so a student who writes `j[0][0] = 1;` gets a NullReferenceException (checked). A jagged-array example is a likely exam request.",
+      "fix": "After 'each row can have its own length' add: 'Create each row first: `j[0] = new int[3];`'. The unit is at the 160% cap, so save the words elsewhere in the body."
+    },
+    {
+      "severity": "minor",
+      "location": "2.8, list of `try`/`catch`/`finally`/`throw`; Q9 model answer",
+      "problem": "Q9 states 'When one fails, the rest of the block is skipped', which the body never says. The body shows no `throw` syntax in 2.8; it first appears in Listing 2.9.",
+      "fix": "Change the first bullet to '`try` holds the code that may fail; after an error the rest of it is skipped.' Change the last to '`throw` raises an exception yourself (Listing 2.9).'"
+    },
+    {
+      "severity": "minor",
+      "location": "units/unit-02.verify.py",
+      "problem": "Numbers and outputs are well covered, but wording claims are not: 'even', 'left operand' and the exception name in Q5 can be changed and the script still passes. The .NET Framework 4.8 build is compiled, not run.",
+      "fix": "Optional: assert the phrases 'goes to the *even* neighbour', 'sign of the left operand' and 'raises an `IndexOutOfRangeException`' in the text."
+    }
+  ],
+  "strengths": [
+    "The double/decimal explanation now names the real cause (cast or comparison), consistently in the hook, Listing 2.1 notes and Q13(a).",
+    "References to Unit 2 in Units 3 and 4 (Sections 2.5-2.9, 'named four' access modifiers, boxing in Unit 4 Q7) all still match."
+  ]
+}
