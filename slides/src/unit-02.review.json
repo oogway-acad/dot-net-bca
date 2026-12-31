@@ -1,0 +1,15 @@
+{
+ "score": 7,
+ "verdict": "FAIL",
+ "issues": [
+  {"severity": "major", "where": "Slides 6, 30, 35, 42 (tables 'The main data types', 'Operators that differ', 'Same line, two languages: results', 'Number of elements or last index?')", "problem": "highlight_rows were written 0-based but the builder is 1-based: the data-types table highlighted double instead of decimal, the activity results highlighted row 3 while the caption says 'Row 4 is a trap', the operator table highlighted 'Divide, keep fraction' and 'Equal' instead of integer division and short-circuit, and the arrays table highlighted nothing.", "fix": "Set highlight_rows to [4], [2,6], [4] and [1].", "fixed": true},
+  {"severity": "major", "where": "Slide 54 'Check yourself (2.7)'", "problem": "Activity had both task and steps, so the builder showed only the steps: the actual question ('ref, out or a return value? Explain.') was missing from the slide.", "fix": "Moved the question into the title ('Ref, out or return value? (2.7)') and added an 'Explain each choice' step; removed task.", "fixed": true},
+  {"severity": "major", "where": "Slide 72 'Case study: the Butwal store'", "problem": "Same task+steps problem: the group instruction (cause and correction in one minute) was dropped.", "fix": "Moved the instruction into a final step; removed task.", "fixed": true},
+  {"severity": "minor", "where": "Slide 13 'Check yourself (2.1)'", "problem": "Wording drifted from the notes' check questions ('a distance' vs 'a measured distance'; 'Why are they different?').", "fix": "Used the notes' wording.", "fixed": true},
+  {"severity": "minor", "where": "Slide 73 'Case study: causes and corrections'", "problem": "Long cells made the builder shrink the table to about 14 pt, small for the room, with half the slide empty.", "fix": "Shortened the cells (content kept from the Q13 marking points).", "fixed": true},
+  {"severity": "minor", "where": "Slide 51 'Passing arguments in both languages'", "problem": "Four-column table shrunk to small text.", "fix": "Shortened the Way and Method gets cells, moved the 'default' and 'no out keyword' notes into the caption; Output row now shows ByRef q.", "fixed": true},
+  {"severity": "minor", "where": "Summary sheet, 'Algorithms and code at a glance'", "problem": "Row 'Divide, drop fraction; remainder' wrapped and split across the page break, leaving 'remainder' orphaned on page 2.", "fix": "Renamed the row label to 'Integer division'.", "fixed": true},
+  {"severity": "minor", "where": "Slide 29 Figure 2.3", "problem": "Mermaid lays the stack subgraph out wide with the heap above it; a little cluttered but readable.", "fix": "None: it is the notes' Figure 2.3 copied exactly, which the rules prefer; redrawing it would diverge from the notes.", "fixed": false}
+ ],
+ "rescore": 9
+}

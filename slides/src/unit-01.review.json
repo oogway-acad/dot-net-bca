@@ -1,0 +1,14 @@
+{
+ "score": 8.5,
+ "verdict": "PASS",
+ "issues": [
+  {"severity": "major", "where": "slides/src/unit-01.json S1 starter (slide 4)", "problem": "Guide's starter is 7 min (0-7) and notes say ~7 min, but no 'minutes' was set, so the slide said '5 minutes'.", "fix": "Set \"minutes\": 7.", "fixed": true},
+  {"severity": "minor", "where": "S2 'Main components, layer by layer' speaker notes", "problem": "Notes say the slide shows the layers 'left to right'; the slide is a table read top to bottom.", "fix": "Changed to 'the slide lists the same layers top to bottom'.", "fixed": true},
+  {"severity": "minor", "where": "S4 'Sita's C# program calls it' callout (slide 58)", "problem": "Output callout wrapped mid-arrow ('42 -' / '> C').", "fix": "Callout now 'Prints `85 -> A`, `67 -> B`, `42 -> C`' in code font; wraps cleanly.", "fixed": true},
+  {"severity": "minor", "where": "handouts/unit-01.fillin.md Session 3 item 1", "problem": "Blank 'execution engine' appears only in speaker notes, not on any slide.", "fix": "Reworded to the slide wording: CLR {{runs}} the code; {{class loader}}, {{code verifier}}, {{garbage collector}} as on 'What the CLR does'.", "fixed": true},
+  {"severity": "minor", "where": "handouts/unit-01.fillin.md Session 2 item 6 (teacher copy)", "problem": "Grocery shop answer gave only Windows Forms; guide accepts Windows Forms or WPF.", "fix": "Teacher answer now 'Windows Forms (or WPF)'.", "fixed": true},
+  {"severity": "minor", "where": "handouts/unit-01.summary.md Algorithms and code, Namespaces bullet", "problem": "Task/namespace pairs ran together with no separator, so they were hard to read.", "fix": "Added → between each task and its namespace.", "fixed": true},
+  {"severity": "minor", "where": "S4 ConcepTest 4 answer slide (slide 52), option D", "problem": "Option D text renders smaller than the other options on the answer slide; the vote slide is fine.", "fix": "Not fixable in the source files: the option wording must stay word for word from the guide, and the box height comes from the builder layout.", "fixed": false},
+  {"severity": "minor", "where": "S3 'Your turn: TryTypes' (slide 48)", "problem": "The code panel is narrow, so the VB.NET code is small (builder raised no FIT warning).", "fix": "Not changed: the code is the notes' code, and the activity layout has a fixed 50/50 split; the builder reported it fits at ≥14pt.", "fixed": false}
+ ]
+}

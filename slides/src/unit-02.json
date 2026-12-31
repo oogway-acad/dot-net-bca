@@ -1,0 +1,1083 @@
+{
+ "unit": 2,
+ "notes": "Unit 2: Language Basics. Four 60-minute sessions. The students already program in C, C++/Java: spend the time on what differs from C and Java, and between C# and VB.NET. Projector with Visual Studio; Sessions 2 and 4 in the lab.",
+ "map_notes": "Show the plan. Session 1: types and strings. Session 2: boxing, operators, control statements. Session 3: arrays and methods. Session 4: exceptions and encapsulation. Hari's four surprises are solved along the way.",
+ "sessions": [
+  {
+   "title": "Types and strings",
+   "topics": "2.1, 2.2",
+   "objectives": [
+    "Choose int, double or decimal for a value",
+    "Make narrowing conversions visible in C# and VB.NET",
+    "Explain why a string never changes, and when to use StringBuilder"
+   ],
+   "notes": "Session 1 of 4 (60 min). Keep one C# and one VB.NET console project open side by side, with Option Strict On in the VB file. The students already program, so teach what differs.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "questions": [
+      "Which CTS type do C# `int` and VB.NET `Integer` both name?",
+      "What does a value-type variable hold? And a reference-type variable?",
+      "Which part of the CLR frees objects that are no longer used?"
+     ],
+     "answers": [
+      "`System.Int32`, a 32-bit signed integer.",
+      "A value type holds the data itself; a reference type holds a reference to an object on the managed heap.",
+      "The garbage collector."
+     ],
+     "notes": "~5 min. From memory, on paper, then compare with a neighbour. Take answers from the room. Q2 matters all unit: boxing, arrays and parameters all depend on it."
+    },
+    {
+     "type": "concept",
+     "title": "Hari's four surprises",
+     "tag": "The big picture",
+     "lead": "Hari moves a shop billing program from C to C# and VB.NET.",
+     "points": [
+      "`0.1 + 0.2` is not exactly `0.3`",
+      "`7 / 2` is `3` in one file, `3.5` in the other",
+      "An array declared with `3`: three elements in C#, four in VB.NET",
+      "Typing \"abc\" as a quantity stops the program"
+     ],
+     "notes": "~5 min. Read each surprise. Students guess a reason in pairs and write it down. Do NOT answer yet: each one is solved in this unit (2.1, 2.4, 2.6, 2.8). Each follows a clear rule."
+    },
+    {
+     "type": "table",
+     "title": "The main data types",
+     "tag": "2.1 · Variables and data types",
+     "headers": [
+      "C# / VB.NET",
+      "Size",
+      "Holds"
+     ],
+     "rows": [
+      [
+       "int / Integer",
+       "4 bytes",
+       "about ±2.1 billion"
+      ],
+      [
+       "long / Long",
+       "8 bytes",
+       "very large whole numbers"
+      ],
+      [
+       "double / Double",
+       "8 bytes",
+       "15–16 significant digits, base 2"
+      ],
+      [
+       "decimal / Decimal",
+       "16 bytes",
+       "28–29 significant digits, base 10"
+      ],
+      [
+       "char / Char",
+       "2 bytes",
+       "one UTF-16 unit: 'A' / \"A\"c"
+      ],
+      [
+       "bool / Boolean",
+       "—",
+       "true or false"
+      ],
+      [
+       "string / String",
+       "varies",
+       "text"
+      ]
+     ],
+     "mono": [
+      0
+     ],
+     "highlight_rows": [
+      4
+     ],
+     "caption": "Use int to count, double to measure, decimal for money.",
+     "notes": "~4 min. C# writes the type first (int qty = 3;); VB.NET writes Dim qty As Integer = 3. Unlike C, sizes are the same on every machine, and bool is not a number, so if (1) does not compile in C#. All except string are value types. C# will not compile code that reads an unassigned local; VB.NET gives 0, False or Nothing. Misconception: var n = 5; is still an int, so n = \"five\"; does not compile. var is not Python."
+    },
+    {
+     "type": "concept",
+     "title": "Narrowing must be visible",
+     "tag": "2.1 · Type conversion",
+     "points": [
+      "**Implicit** (widening): automatic, `int` → `long`",
+      "**Explicit** (narrowing): may lose data, `double` → `int`",
+      "C#: a cast such as `(int)x`",
+      "VB.NET: `Option Strict On` demands `CInt`, `Fix`"
+     ],
+     "code": "' Listing 2.1 (VB.NET)\nDim price As Decimal = 45.50D\nConsole.WriteLine(Fix(66.7))   ' 66\nConsole.WriteLine(CInt(66.7))  ' 67",
+     "highlight": [
+      3,
+      4
+     ],
+     "split": 0.5,
+     "notes": "~3 min. VB.NET converts silently by default; Option Strict On makes it demand a conversion function, so always use it. Fix cuts off the fraction; CInt rounds. D marks a Decimal literal in VB.NET, m in C#."
+    },
+    {
+     "type": "code",
+     "title": "Money and conversion in C#",
+     "tag": "2.1 · Listing 2.1",
+     "code": "double a = 0.1, b = 0.2;\nConsole.WriteLine(a + b == 0.3);\ndecimal x = 0.1m, y = 0.2m;     // m: decimal\nConsole.WriteLine(x + y == 0.3m);\ndecimal price = 45.50m;\nConsole.WriteLine(price * 3);\nConsole.WriteLine((int)66.7);\nConsole.WriteLine(Convert.ToInt32(66.7));",
+     "highlight": [
+      2,
+      4,
+      7,
+      8
+     ],
+     "callouts": [
+      "Predict each line on paper",
+      "Then we run it"
+     ],
+     "notes": "~3 min. Students write a prediction for each WriteLine before you run it. Do not show the output yet: the next slides reveal it line by line."
+    },
+    {
+     "type": "table",
+     "title": "What Listing 2.1 prints",
+     "tag": "2.1 · Listing 2.1 output",
+     "headers": [
+      "Line",
+      "Prints",
+      "Why"
+     ],
+     "rows": [
+      [
+       "a + b == 0.3",
+       "False",
+       "base 2: 0.1 has no exact form"
+      ],
+      [
+       "x + y == 0.3m",
+       "True",
+       "decimal is base 10: exact"
+      ],
+      [
+       "price * 3",
+       "136.50",
+       "exact money: 45.50 × 3"
+      ],
+      [
+       "(int)66.7 / Convert.ToInt32(66.7)",
+       "66 / 67",
+       "cast cuts off; Convert rounds"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      0,
+      1
+     ],
+     "caption": "An exact half goes to the even neighbour: 2.5 → 2, 3.5 → 4.",
+     "notes": "~5 min. Before each row, ask for the class prediction. The real money danger is not adding: the tiny double error shows when you compare or cut. (int)(0.29 * 100) gives 28, not 29, because 0.29 * 100 is slightly below 29. With decimal, (int)(0.29m * 100) gives 29. Decimal is slower but right for money. This solves surprise 1."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (2.1)",
+     "mode": "pairs",
+     "minutes": 6,
+     "steps": [
+      "Choose a type for (a) a student's fee, (b) the number of students, (c) a measured distance in kilometres. Give reasons.",
+      "What do `(int)9.99` in C# and `CInt(9.99)` in VB.NET give, and why are they different?"
+     ],
+     "notes": "~6 min. Pairs, then take answers. 1: (a) decimal, money must be exact in base 10; (b) int, a whole number well inside ±2.1 billion; (c) double, a measurement where a tiny rounding error does not matter. 2: (int)9.99 gives 9, the cast cuts off the fraction; CInt(9.99) gives 10, it rounds."
+    },
+    {
+     "type": "question",
+     "tag": "2.2 · ConcepTest 1",
+     "question": "What does this print?",
+     "code": "string s = \"Nepal\";\ns.Replace(\"N\", \"T\");\ns.ToUpper();\nConsole.WriteLine(s);",
+     "options": [
+      "`Nepal`",
+      "`Tepal`",
+      "`TEPAL`",
+      "`NEPAL`"
+     ],
+     "answer": "A",
+     "explain": "Each method returns a **new** string, and both results are thrown away. `s` never changes.",
+     "notes": "~7 min. Vote (fingers 1–4), pairs discuss 2 min, vote again, then show the answer. Wrong beliefs: B, Replace changes the string but ToUpper does not; C, every string method changes the object; D, only the last call counts."
+    },
+    {
+     "type": "code",
+     "title": "Immutable string, mutable builder",
+     "tag": "2.2 · Listing 2.2",
+     "code": "string city = \"pokhara\";\ncity.ToUpper();            // result is lost\nConsole.WriteLine(city);\ncity = city.ToUpper();\nConsole.WriteLine(city);\nConsole.WriteLine(city == \"POKHARA\");\n\nStringBuilder sb = new StringBuilder(\"Roll 21\");\nsb.Append(\", Ram\");\nsb.Replace(\"21\", \"22\");\nConsole.WriteLine(sb.ToString());\nConsole.WriteLine(sb.Length);",
+     "highlight": [
+      2,
+      4,
+      9,
+      10
+     ],
+     "callouts": [
+      "Keep the result: `city = city.ToUpper()`",
+      "`==` compares the text",
+      "`StringBuilder` edits itself (`System.Text`)"
+     ],
+     "notes": "~4 min. Run it. Output: pokhara, POKHARA, True, Roll 22, Ram, 12. A string is immutable: a method that seems to change it returns a new string. StringBuilder holds mutable text and edits in place. In Java, == compares references; in C#, == on strings compares characters. VB.NET can chain: sb.Append(\", Ram\").Replace(\"21\", \"22\")."
+    },
+    {
+     "type": "diagram",
+     "title": "Joining text in a loop",
+     "tag": "2.2 · Figure 2.2",
+     "mermaid": "flowchart LR\n  A[\"string: A\"] -->|copy| B[\"new object: AB\"] -->|copy| C[\"new object: ABC\"]\n  D[\"StringBuilder: A\"] -->|Append| E[\"same object: AB\"] -->|Append| F[\"same object: ABC\"]",
+     "caption": "Add one character 1,000 times with +=. How many characters are written in total?",
+     "notes": "~3 min. Draw it on the board too. Each += makes a new string and copies all the old characters. Ask the class to work out the total from the lengths 1, 2, ..., 1000 before the next slide."
+    },
+    {
+     "type": "compare",
+     "title": "1,000 joins: string against StringBuilder",
+     "tag": "2.2 · Why it matters",
+     "left": {
+      "heading": "string with +=",
+      "points": [
+       "New strings of length 1, 2, …, 1000",
+       "1 + 2 + … + 1000 = 1000 × 1001 / 2",
+       "**500,500** characters written",
+       "Immutable: cannot change"
+      ]
+     },
+     "right": {
+      "heading": "StringBuilder.Append",
+      "points": [
+       "One object, edited in place",
+       "About **1,000** characters",
+       "Plus one copy at `ToString()`",
+       "Mutable: can change"
+      ]
+     },
+     "notes": "~5 min. Check with the interactive page 'String and StringBuilder in memory': build KATHMANDU one letter at a time and compare the two counts. Misconception: StringBuilder is not always better; for two or three joins, + is clearer and just as good. C# joins with +, VB.NET prefers &; $\"Total: {x}\" works in both."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (2.2)",
+     "mode": "class",
+     "minutes": 5,
+     "task": "One program joins two names. Another builds a 20,000-line report. Which needs `StringBuilder`, and why?",
+     "notes": "~5 min. Hands up, then one student explains. The report: each += in a loop would copy all the text so far into a new string, 20,000 times; a StringBuilder adds to the same object. Joining two names once makes one new string, so + is fine."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`decimal` for money: exact in base 10; `double` is base 2",
+      "Narrowing needs a cast (C#) or `CInt` with `Option Strict On`",
+      "A cast cuts off; `Convert.ToInt32` and `CInt` round",
+      "A string never changes: keep each method's result",
+      "Build text in a loop with `StringBuilder`"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Which type would you use for a fee, and why?",
+      "Correct this line so that `s` changes: `s.Trim();`"
+     ],
+     "answers": [
+      "`decimal`; it is exact in base 10.",
+      "`s = s.Trim();`"
+     ],
+     "notes": "~4 min. Alone, on paper, hand in. Read them before Session 2: if many miss Q2, repeat ConcepTest 1 briefly."
+    }
+   ]
+  },
+  {
+   "title": "Boxing, operators, control statements",
+   "topics": "2.3, 2.4, 2.5",
+   "objectives": [
+    "Explain boxing and unboxing with a memory diagram",
+    "Predict C# and VB.NET division, remainder and precedence",
+    "Compare switch with Select Case, and choose a loop"
+   ],
+   "notes": "Session 2 of 4 (60 min). Best in the lab. Today: what happens when a value goes into an object, and the operators and statements that differ between the two languages.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Retrieval: 2.1, 2.2",
+     "questions": [
+      "After `string s = \"Ram \"; s.Trim();`, does `s` still end with a space? Explain, and correct the code.",
+      "Why `decimal` for money?"
+     ],
+     "answers": [
+      "Yes. `Trim()` returns a new string and the code throws it away; `s` cannot change. Correct: `s = s.Trim();`",
+      "It works in base 10, so amounts such as 0.29 are exact; `double` (base 2) is not."
+     ],
+     "notes": "~5 min. From memory, then compare. If Q1 is weak, say again: a string never changes."
+    },
+    {
+     "type": "code",
+     "title": "A box holds its own copy",
+     "tag": "2.3 · Listing 2.3",
+     "code": "int marks = 75;\nobject box = marks;        // boxing (implicit)\nmarks = 80;                // the box does not change\nConsole.WriteLine(box);\nint back = (int)box;       // unboxing (explicit cast)\nConsole.WriteLine(back + 5);\ntry\n{\n    long wrong = (long)box;    // the box holds an int\n}\ncatch (InvalidCastException)\n{\n    Console.WriteLine(\"Wrong type\");\n}",
+     "highlight": [
+      2,
+      5,
+      9
+     ],
+     "notes": "~4 min. Ask: an object variable holds a reference, but an int is plain data. What does the reference point to? Take guesses, then walk the code one line at a time on the next slide. try/catch works as in Java (2.8)."
+    },
+    {
+     "type": "table",
+     "title": "Listing 2.3, one line at a time",
+     "tag": "2.3 · Trace",
+     "lead": "Start: `int marks = 75;`",
+     "headers": [
+      "Line",
+      "marks",
+      "box holds",
+      "Result"
+     ],
+     "rows": [
+      [
+       "object box = marks;",
+       "75",
+       "75",
+       "boxing: copy in"
+      ],
+      [
+       "marks = 80; print box",
+       "80",
+       "75",
+       "prints 75"
+      ],
+      [
+       "int back = (int)box;",
+       "80",
+       "75",
+       "unboxing: back + 5 prints 80"
+      ],
+      [
+       "long wrong = (long)box;",
+       "80",
+       "75",
+       "InvalidCastException: Wrong type"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      0
+     ],
+     "notes": "~5 min. Before each row: what does each copy hold now? Row 2: the box keeps 75, because boxing copied the value; they are not linked. Row 4: unboxing must name the exact type in the box, and it does not convert. Unbox first, then widen: (long)(int)box. VB.NET DirectCast is equally strict; CLng(box) would succeed because it unboxes and converts."
+    },
+    {
+     "type": "diagram",
+     "title": "Boxing and unboxing an int",
+     "tag": "2.3 · Figure 2.3",
+     "mermaid": "flowchart LR\n  subgraph K[\"Stack (local variables)\"]\n    M[\"marks = 75\"]\n    B[\"box = reference\"]\n    U[\"back = 75\"]\n  end\n  subgraph H[\"Managed heap\"]\n    O[\"Object: type Int32, value 75\"]\n  end\n  M -->|\"1 boxing: copy in\"| O\n  B -.->|refers to| O\n  O -->|\"2 unboxing: copy out\"| U",
+     "caption": "Boxing copies a value into a new heap object; unboxing copies it back, only to the same type.",
+     "notes": "~3 min. Two copies: one in, one out. Replay on the interactive page 'Boxing and unboxing in memory'. Cost: each box is a heap object for the garbage collector; one is cheap, a million are not. ArrayList stores everything as object, so it boxes every int; List<int> stores plain ints, and the compiler stops you adding text. Analogy: a photocopy in an envelope."
+    },
+    {
+     "type": "table",
+     "title": "Operators that differ",
+     "tag": "2.4 · Operators",
+     "headers": [
+      "Operation",
+      "C#",
+      "VB.NET"
+     ],
+     "rows": [
+      [
+       "Divide, keep fraction",
+       "/ with a double",
+       "/"
+      ],
+      [
+       "Divide, drop fraction",
+       "/ with integers",
+       "\\"
+      ],
+      [
+       "Remainder",
+       "%",
+       "Mod"
+      ],
+      [
+       "Power",
+       "Math.Pow(2, 10)",
+       "2 ^ 10"
+      ],
+      [
+       "Equal, not equal",
+       "==  !=",
+       "=  <>"
+      ],
+      [
+       "And, or (short-circuit)",
+       "&&  ||",
+       "AndAlso  OrElse"
+      ],
+      [
+       "Join text",
+       "+",
+       "&"
+      ]
+     ],
+     "mono": [
+      1,
+      2
+     ],
+     "highlight_rows": [
+      2,
+      6
+     ],
+     "caption": "Short-circuit: the right side is skipped when the left decides. n != 0 && 10 / n > 1 is safe when n is 0.",
+     "notes": "~5 min. Only the rows that differ; the rest are in the notes. Key idea: C# chooses the kind of division by the operand types; VB.NET chooses by the operator, / or \\. VB.NET And and Or evaluate both sides, so use AndAlso and OrElse. Misconception: if (x = 5) is a compile error in C#, because x = 5 is an int, not a bool; in VB.NET If x = 5 Then is a comparison."
+    },
+    {
+     "type": "compare",
+     "title": "Same numbers, different answers",
+     "tag": "2.4 · Listing 2.4",
+     "left": {
+      "heading": "C#",
+      "code": "int max = int.MaxValue;\nConsole.WriteLine(7 / 2);    // 3\nConsole.WriteLine(7 / 2.0);  // 3.5\nConsole.WriteLine(-7 % 3);   // -1\nConsole.WriteLine(max + 1);",
+      "points": [
+       "Overflow wraps round silently",
+       "`*` `/` `%`: one level, left to right"
+      ]
+     },
+     "right": {
+      "heading": "VB.NET",
+      "code": "Dim max As Integer = Integer.MaxValue\nConsole.WriteLine(7 / 2)     ' 3.5\nConsole.WriteLine(7 \\ 2)     ' 3\nConsole.WriteLine(-7 Mod 3)  ' -1\nConsole.WriteLine(max + 1)",
+      "points": [
+       "Overflow raises `OverflowException`",
+       "`*` and `/`, then `\\`, then `Mod`"
+      ]
+     },
+     "notes": "~5 min. Ask what max + 1 gives in each language before you say it: C# prints -2147483648 (wraps), VB.NET raises OverflowException (the listing catches it and prints Overflow). In C#, checked(max + 1) also raises it. The remainder takes the sign of the left operand, as in C. Precedence: VB.NET has separate levels: ^, then * and /, then \\, then Mod, then + and -. This solves surprise 2."
+    },
+    {
+     "type": "question",
+     "tag": "2.4 · ConcepTest 2",
+     "question": "In C#: `double avg = 5 / 2; Console.WriteLine(avg);` What is printed?",
+     "options": [
+      "`2.5`",
+      "`2`",
+      "`3`",
+      "Nothing: it does not compile"
+     ],
+     "answer": "B",
+     "explain": "`5 / 2` is integer division, so it gives 2 **before** the assignment. The `double` on the left does not change that.",
+     "notes": "~7 min. Vote, pairs discuss, re-vote. Wrong beliefs: A, the type on the left decides how the division is done; C, integer division rounds; D, an int cannot go into a double without a cast (it can: widening is implicit)."
+    },
+    {
+     "type": "activity",
+     "title": "Same line, two languages",
+     "mode": "pairs",
+     "minutes": 8,
+     "steps": [
+      "One partner is \"C#\", the other \"VB.NET\"",
+      "Write a result for each of your lines, without talking (4 min)",
+      "Compare; explain every row where the answers differ (4 min)"
+     ],
+     "code": "   C#           VB.NET\n1  9 / 2        9 / 2\n2  9 % 4 * 2    9 Mod 4 * 2\n3  (int)3.5     CInt(3.5)\n4  (int)4.5     CInt(4.5)\n5  Rounds of the loop?\n   for (int i = 1; i < 5; i++)\n   For i = 1 To 5",
+     "notes": "~8 min. Pairs as on the slide: 4 minutes silent prediction, 4 minutes comparing. Walk round and listen for row 4. The results come on the next slide."
+    },
+    {
+     "type": "table",
+     "title": "Same line, two languages: results",
+     "tag": "2.4, 2.5 · Activity results",
+     "headers": [
+      "Task",
+      "C# line",
+      "C#",
+      "VB.NET line",
+      "VB.NET"
+     ],
+     "rows": [
+      [
+       "1. Divide",
+       "9 / 2",
+       "4",
+       "9 / 2",
+       "4.5"
+      ],
+      [
+       "2. Precedence",
+       "9 % 4 * 2",
+       "2",
+       "9 Mod 4 * 2",
+       "1"
+      ],
+      [
+       "3. Convert 3.5",
+       "(int)3.5",
+       "3",
+       "CInt(3.5)",
+       "4"
+      ],
+      [
+       "4. Convert 4.5",
+       "(int)4.5",
+       "4",
+       "CInt(4.5)",
+       "4"
+      ],
+      [
+       "5. Loop rounds",
+       "i = 1; i < 5",
+       "4",
+       "For i = 1 To 5",
+       "5"
+      ]
+     ],
+     "mono": [
+      1,
+      3
+     ],
+     "highlight_rows": [
+      4
+     ],
+     "caption": "Row 4 is a trap: the answers agree, but for different reasons.",
+     "notes": "~4 min. Run the lines on the projector and correct. One sentence each: 1, C# integer division, VB.NET / keeps the fraction. 2, C#: 9 % 4 = 1, then 1 * 2 = 2; VB.NET: 4 * 2 = 8 first, then 9 Mod 8 = 1. 3, cast cuts off, CInt rounds. 4, C# cuts off the .5; VB.NET rounds the half to the even neighbour, 4. 5, the VB.NET end value is included."
+    },
+    {
+     "type": "compare",
+     "title": "switch against Select Case",
+     "tag": "2.5 · Listing 2.5",
+     "left": {
+      "heading": "C#: switch (m / 10), break required",
+      "code": "case 10: case 9: case 8:\n    Console.WriteLine(m + \" A\");\n    break;\ncase 7: case 6:\n    Console.WriteLine(m + \" B\");\n    break;\ndefault:\n    Console.WriteLine(m + \" C\");\n    break;"
+     },
+     "right": {
+      "heading": "VB.NET: Select Case m, ranges",
+      "code": "Case Is >= 80\n    Console.WriteLine(m & \" A\")\nCase 60 To 79\n    Console.WriteLine(m & \" B\")\nCase Else\n    Console.WriteLine(m & \" C\")"
+     },
+     "notes": "~5 min. Both loop over marks { 82, -1, 45, 67 } with foreach / For Each, skip -1 (absent) with continue / Continue For, and print 82 A, 45 C, 67 B. A C# case with statements must not fall into the next: forgetting break is a compile error, not a hidden bug; empty cases may be stacked. break leaves only the switch; the foreach goes on. For i = 1 To 5 includes 5; Step -1 counts down."
+    },
+    {
+     "type": "diagram",
+     "title": "Choosing a loop",
+     "tag": "2.5 · Figure 2.4",
+     "mermaid": "flowchart LR\n  A{\"Visit every item, no index?\"} -->|Yes| B[\"foreach\"]\n  A -->|No| C{\"Number of rounds known?\"}\n  C -->|Yes| D[\"for\"]\n  C -->|No| E{\"Must run at least once?\"}\n  E -->|Yes| F[\"do while\"]\n  E -->|No| G[\"while\"]",
+     "notes": "~4 min. Walk one example down the tree: print every name in a list (foreach). Misconception: you cannot change array elements through the foreach variable. In C#, m = 0 inside foreach is a compile error; in VB.NET it changes only a copy. Use for and marks[i] = 0."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Boxing copies a value into a heap object; unboxing copies it back",
+      "Unbox only to the exact type in the box",
+      "C#: division kind set by operand types; VB.NET: `/` or `\\`",
+      "`AndAlso` and `OrElse` short-circuit; `And` and `Or` do not",
+      "No `case` fall-through in C#; `For … To` includes the end"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "`object o = 5;` Why does `(long)o` fail?",
+      "Write the VB.NET expression for integer division of 9 by 2."
+     ],
+     "answers": [
+      "The box holds an `int`; unboxing needs the exact type.",
+      "`9 \\ 2`"
+     ],
+     "notes": "~4 min. Alone, on paper, hand in."
+    }
+   ]
+  },
+  {
+   "title": "Arrays and methods",
+   "topics": "2.6, 2.7",
+   "objectives": [
+    "Declare arrays in C# and VB.NET with the right size",
+    "Use Split, Join, Sort and Reverse on arrays and strings",
+    "Pass arguments by value, by ref and by out"
+   ],
+   "notes": "Session 3 of 4 (60 min). Today: the array declaration that differs between the languages, and what a method really receives. If time is short, set the palindrome and Listing 2.6 as homework.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Retrieval: 2.5",
+     "questions": [
+      "Which loop fits each task, and why? (a) Ask for a password until it is correct. (b) Print every name in a list. (c) Print the 7 times table to 70.",
+      "How many times does the body of `For i = 0 To 10` run? And `for (int i = 0; i < 10; i++)`?"
+     ],
+     "answers": [
+      "(a) `do … while`: ask at least once, number of tries unknown. (b) `foreach`: every item, no index. (c) `for`: exactly 10 rounds.",
+      "11 times (10 is included); the C# loop 10 times (0 to 9)."
+     ],
+     "notes": "~5 min. From memory, then compare. Q2 leads straight into today: VB.NET counts up to and including the last number."
+    },
+    {
+     "type": "table",
+     "title": "Number of elements or last index?",
+     "tag": "2.6 · Arrays",
+     "lead": "C# declares the **number of elements**; VB.NET declares the **last index**.",
+     "headers": [
+      "C#",
+      "VB.NET"
+     ],
+     "rows": [
+      [
+       "int[] a = new int[3];",
+       "Dim a(2) As Integer"
+      ],
+      [
+       "int[] a = { 5, 9, 2 };",
+       "Dim a() As Integer = {5, 9, 2}"
+      ],
+      [
+       "Array.Resize(ref a, 5);",
+       "ReDim Preserve a(4)"
+      ],
+      [
+       "int[,] t = new int[2, 3];",
+       "Dim t(1, 2) As Integer"
+      ],
+      [
+       "int[][] j = new int[2][];",
+       "Dim j(1)() As Integer"
+      ]
+     ],
+     "mono": [
+      0,
+      1
+     ],
+     "highlight_rows": [
+      1
+     ],
+     "notes": "~5 min. Read Dim a(3) aloud as 'a, up to index 3': four elements. This solves surprise 3. An array is an object (reference type), index from 0. Rectangular int[,]: rows of equal length. Jagged int[][]: an array of arrays, each row its own length; create each row first: j[0] = new int[3];. Resize and ReDim Preserve make a new array and copy. Unlike C, an array knows a.Length and the CLR checks every index: a[3] on three elements raises IndexOutOfRangeException.",
+     "caption": "Rows: three zeros; with values; grow and keep data; 2 rows × 3 columns; jagged."
+    },
+    {
+     "type": "code",
+     "title": "Arrays and strings together",
+     "tag": "2.6 · Listing 2.6",
+     "code": "int[] a = new int[3];\nint[,] t = new int[2, 3];\nConsole.WriteLine(a.Length + \" \" + t.Length);\n\nstring[] names = \"Sita,Ram,Hari\".Split(',');\nArray.Sort(names);\nConsole.WriteLine(String.Join(\" \", names));\n\nchar[] letters = names[0].ToCharArray();\nArray.Reverse(letters);\nConsole.WriteLine(new string(letters));",
+     "highlight": [
+      5,
+      7,
+      10
+     ],
+     "callouts": [
+      "`Split`: string → array",
+      "`Sort` orders in place",
+      "`Join`: array → string",
+      "Reverse a string via its `char[]`"
+     ],
+     "notes": "~5 min. Students predict the three lines, then run. Output: 3 6 / Hari Ram Sita / iraH. t has 2 × 3 = 6 elements. In VB.NET, Dim a(3) As Integer gives a.Length 4. Strings as characters: s[0] reads one character but cannot be assigned. For s = \"Kathmandu\": Length 9, Substring(0, 3) is Kat, IndexOf(\"man\") is 4 (-1 if not found)."
+    },
+    {
+     "type": "warning",
+     "title": "Assigning an array does not copy it",
+     "tag": "2.6 · Common mistake",
+     "wrong": {
+      "text": "`b` is a second array, so `b[0] = 99;` leaves `a` alone.",
+      "code": "int[] b = a;"
+     },
+     "right": {
+      "text": "`b` and `a` refer to the **same** array. For a real copy, clone it.",
+      "code": "int[] b = (int[])a.Clone();"
+     },
+     "notes": "~3 min. Draw two arrows to one array. b[0] = 99 also changes a[0]. This is the reference-type rule from Unit 1, and it matters again in ConcepTest 3."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: is it a palindrome?",
+     "mode": "pairs",
+     "minutes": 9,
+     "task": "Test in C# whether `w` reads the same backwards. Finish the code so that it prints `True` or `False`.",
+     "code": "string w = \"level\";\nchar[] c = w.ToCharArray();\nArray.Reverse(c);\n// finish it",
+     "notes": "~9 min. Pairs at the PCs. Answer (Listing A1): string back = new string(c); Console.WriteLine(w == back); prints True. Try \"Nepal\" too: False. Fast pairs: write it as a function bool IsPalindrome(string word)."
+    },
+    {
+     "type": "code",
+     "title": "Three ways to pass",
+     "tag": "2.7 · Listing 2.7",
+     "code": "static void AddCopy(int m) { m = m + 5; }\nstatic void AddReal(ref int m) { m = m + 5; }\n\nstatic void Divide(int a, int b, out int q, out int r)\n{\n    q = a / b;\n    r = a % b;\n}\n\n// in Main\nint marks = 60;\nAddCopy(marks);\nConsole.WriteLine(marks);\nAddReal(ref marks);\nConsole.WriteLine(marks);\nDivide(17, 5, out int q, out int r);\nConsole.WriteLine(q + \" \" + r);",
+     "highlight": [
+      1,
+      2,
+      4
+     ],
+     "notes": "~3 min. A procedure returns no value (void, Sub); a function returns one (Function). A parameter is in the definition; an argument is the value in the call. Run the calls one at a time; students predict each output first (next slide). C# repeats ref and out in the call; VB.NET shows nothing there."
+    },
+    {
+     "type": "table",
+     "title": "What each call prints",
+     "tag": "2.7 · Listing 2.7 output",
+     "headers": [
+      "Call",
+      "Prints",
+      "Why"
+     ],
+     "rows": [
+      [
+       "AddCopy(marks)",
+       "60",
+       "it changed its own copy"
+      ],
+      [
+       "AddReal(ref marks)",
+       "65",
+       "it used the caller's variable"
+      ],
+      [
+       "Divide(17, 5, out q, out r)",
+       "3 2",
+       "17 = 5 × 3 + 2"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      0,
+      1
+     ],
+     "notes": "~5 min. Before each row: predict, then run. In C you would pass a pointer for AddReal. The full listing also has Total(params int[] list): Total(60, 70, 80) gives 210. A useful library method works like Divide: int.TryParse(\"45\", out int n) returns true and puts 45 in n; for \"abc\" it returns false and does not crash."
+    },
+    {
+     "type": "diagram",
+     "title": "By value and by reference",
+     "tag": "2.7 · Figure 2.5",
+     "mermaid": "flowchart LR\n  A[\"By value: marks = 60\"] -->|copy| B[\"m: 60, then 65\"]\n  C[\"By ref: marks: 60, then 65\"] <-->|same variable| D[\"m\"]",
+     "caption": "By value passes a copy; ref / ByRef passes the variable itself.",
+     "notes": "~3 min. The paper analogy: a copy of a paper with a room number still leads to the same room. Writing a new number on the copy does not change your paper. With ref, the method writes on YOUR paper."
+    },
+    {
+     "type": "table",
+     "title": "Passing arguments in both languages",
+     "tag": "2.7 · Passing arguments",
+     "headers": [
+      "Way",
+      "C#",
+      "VB.NET",
+      "Method gets"
+     ],
+     "rows": [
+      [
+       "By value",
+       "int m",
+       "ByVal m As Integer",
+       "a copy"
+      ],
+      [
+       "By ref",
+       "ref int m",
+       "ByRef m As Integer",
+       "the variable"
+      ],
+      [
+       "Output",
+       "out int q",
+       "ByRef q As Integer",
+       "the variable, to fill"
+      ],
+      [
+       "Any number",
+       "params int[] m",
+       "ParamArray m() As Integer",
+       "an array"
+      ]
+     ],
+     "mono": [
+      1,
+      2
+     ],
+     "caption": "By value is the default. VB.NET has no out: ByRef serves both. ref: assign before the call; out: the method must assign.",
+     "notes": "~4 min. ref: the caller must assign the variable before the call. out: the caller need not, but the method must; it suits several results. ByVal is optional in VB.NET. VB.NET has no out keyword, so ByRef serves for both."
+    },
+    {
+     "type": "question",
+     "tag": "2.7 · ConcepTest 3",
+     "question": "What does this print?",
+     "code": "static void Change(int[] a) {\n    a[0] = 9;\n    a = new int[] { 5, 5 };\n}\n// in Main\nint[] m = { 1, 2 };\nChange(m);\nConsole.WriteLine(m[0]);",
+     "options": [
+      "`1`",
+      "`5`",
+      "`9`",
+      "`0`"
+     ],
+     "answer": "C",
+     "explain": "The **reference** is passed by value. `a[0] = 9` changes the shared array; the new array goes only into the copy `a`.",
+     "notes": "~8 min. Vote, pairs discuss, re-vote. Wrong beliefs: A, the whole array is copied in the call; B, arrays are passed by reference, so m becomes the new array; D, the new array clears the old one. Misconception from the notes: 'an array is a reference type, so it is passed by reference'. No: the reference is passed by value unless you use ref."
+    },
+    {
+     "type": "activity",
+     "title": "Ref, out or return value? (2.7)",
+     "mode": "pairs",
+     "minutes": 5,
+     "steps": [
+      "(a) Swapping two numbers",
+      "(b) Finding the area of a circle",
+      "(c) Getting both the highest and the lowest mark",
+      "Explain each choice"
+     ],
+     "notes": "~5 min. (a) ref: both variables have values before the call and both must change. (b) a return value: there is one result. (c) out for both: two results, and the caller has no starting values to give."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`new int[3]`: 3 elements; `Dim a(3)`: last index 3, so 4",
+      "Rectangular `int[,]`; jagged `int[][]`, rows of any length",
+      "`int[] b = a;` shares one array; `Clone()` copies",
+      "By value passes a copy; `ref` / `ByRef` the variable",
+      "`out`: the method must assign; it suits several results"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Declare a VB.NET array of exactly 10 integers.",
+      "Which must be assigned before the call: a `ref` or an `out` variable?"
+     ],
+     "answers": [
+      "`Dim a(9) As Integer`",
+      "`ref`"
+     ],
+     "notes": "~4 min. Alone, on paper, hand in."
+    }
+   ]
+  },
+  {
+   "title": "Exceptions and encapsulation",
+   "topics": "2.8, 2.9",
+   "objectives": [
+    "Handle run-time errors with try, catch, finally and throw",
+    "Protect a field with a checked property",
+    "Use a static member that belongs to the whole class"
+   ],
+   "notes": "Session 4 of 4 (60 min). Best in the lab. Today: how a program survives bad input, and how an object protects its data. Keep the ConcepTest and the group activity even if time is short.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Retrieval: 2.6, 2.7",
+     "questions": [
+      "A method contains `void Clear(int[] a) { a[0] = 0; }`. After `Clear(marks)`, is `marks[0]` changed? Why?",
+      "How many elements has `Dim a(5) As Integer`?"
+     ],
+     "answers": [
+      "Yes. The method gets a copy of the reference, which leads to the same array, so `a[0] = 0` changes the caller's element.",
+      "6 (indexes 0 to 5)."
+     ],
+     "notes": "~5 min. From memory, then compare."
+    },
+    {
+     "type": "concept",
+     "title": "try, catch, finally, throw",
+     "tag": "2.8 · Exception handling",
+     "lead": "An **exception** is an object that describes a run-time error.",
+     "points": [
+      "`try`: code that may fail; the rest is skipped",
+      "`catch`: runs only for a matching exception",
+      "`finally`: runs with or without an exception",
+      "`throw`: raise an exception yourself"
+     ],
+     "notes": "~2 min. Close files and connections in finally. Ask: where should the code that closes a database connection go? (finally: it runs whether the query succeeds or fails.)"
+    },
+    {
+     "type": "diagram",
+     "title": "Part of the exception hierarchy",
+     "tag": "2.8 · Figure 2.6",
+     "mermaid": "flowchart TB\n  E[\"Exception\"] --> S[\"SystemException\"]\n  S --> AR[\"ArithmeticException\"]\n  AR --> D[\"DivideByZeroException\"]\n  AR --> OV[\"OverflowException\"]\n  S --> F[\"FormatException\"]\n  S --> I[\"IndexOutOfRangeException\"]\n  S --> N[\"NullReferenceException\"]\n  S --> AG[\"ArgumentException\"]",
+     "caption": "Every exception class derives from System.Exception.",
+     "notes": "~2 min. Rules: catch blocks are tested top to bottom, so specific types first; catch (Exception) before a specific type is a compile error in C#. No match: the CLR looks in the caller, then its caller; if nobody catches it, the program ends. Java students look for throws: C# has no checked exceptions, so nobody reminds you to catch."
+    },
+    {
+     "type": "code",
+     "title": "Three inputs, three endings",
+     "tag": "2.8 · Listing 2.8",
+     "code": "string[] inputs = { \"8\", \"0\", \"abc\" };\nforeach (string text in inputs)\n{\n    try\n    {\n        int n = int.Parse(text);\n        Console.WriteLine(100 / n);\n    }\n    catch (DivideByZeroException ex)\n    { Console.WriteLine(ex.Message); }\n    catch (FormatException)\n    { Console.WriteLine(\"Not a number\"); }\n    finally\n    { Console.WriteLine(\"Checked \" + text); }\n}",
+     "highlight": [
+      6,
+      7,
+      13
+     ],
+     "callouts": [
+      "Which line fails for \"0\"?",
+      "And for \"abc\"?"
+     ],
+     "notes": "~3 min. Read the code; students trace each input on paper before the next slide. Braces are compacted to fit the slide; the notes show the full layout."
+    },
+    {
+     "type": "table",
+     "title": "Tracing Listing 2.8",
+     "tag": "2.8 · Trace",
+     "headers": [
+      "Input",
+      "In try",
+      "catch prints",
+      "finally prints"
+     ],
+     "rows": [
+      [
+       "\"8\"",
+       "100 / 8 → prints 12",
+       "—",
+       "Checked 8"
+      ],
+      [
+       "\"0\"",
+       "100 / 0 throws",
+       "Attempted to divide by zero.",
+       "Checked 0"
+      ],
+      [
+       "\"abc\"",
+       "int.Parse throws",
+       "Not a number",
+       "Checked abc"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      0
+     ],
+     "notes": "~6 min. Before each row: which lines run? For \"0\" the division throws and the matching catch runs; every exception has a Message. For \"abc\" int.Parse throws a FormatException; the division never runs. finally runs every time. This solves surprise 4. In VB.NET the same listing needs \\: with /, dividing by zero gives the Double infinity and no exception. Better still for typing errors: int.TryParse."
+    },
+    {
+     "type": "warning",
+     "title": "An empty catch hides the error",
+     "tag": "2.8 · Common mistake",
+     "wrong": {
+      "text": "\"It makes the program safe.\" It goes on with wrong data.",
+      "code": "catch { }"
+     },
+     "right": {
+      "text": "Catch what you can deal with, and report it.",
+      "code": "catch (FormatException)\n{ Console.WriteLine(\"Not a number\"); }"
+     },
+     "notes": "~1 min. In a fee program, a fee might not be saved, the clerk believes it was, and nobody knows why. Catch specific exceptions first, clean up in finally, never hide an error."
+    },
+    {
+     "type": "question",
+     "tag": "2.8 · ConcepTest 4",
+     "question": "What does this print?",
+     "code": "try {\n    Console.Write(\"A \");\n    int n = int.Parse(\"x\");\n    Console.Write(\"B \");\n}\ncatch (FormatException)\n    { Console.Write(\"C \"); }\nfinally { Console.Write(\"D \"); }",
+     "options": [
+      "`A C`",
+      "`A B C D`",
+      "`A C D`",
+      "`C D`"
+     ],
+     "answer": "C",
+     "explain": "`A` prints, `Parse` fails, so `B` is skipped. The `catch` prints `C`, and `finally` always prints `D`.",
+     "notes": "~7 min. Vote, pairs discuss, re-vote. Wrong beliefs: A, finally is skipped after a catch; B, the program returns to the try block and continues; D, an error cancels everything that try already did."
+    },
+    {
+     "type": "code",
+     "title": "Step 1: a public field",
+     "tag": "2.9 · Building Listing 2.9",
+     "code": "class Student\n{\n    public int marks;          // anyone can write it\n}\n\n// in Main\nStudent s2 = new Student();\ns2.marks = 500;                // compiles: nobody checks\nConsole.WriteLine(s2.marks);   // 500",
+     "highlight": [
+      3,
+      8
+     ],
+     "callouts": [
+      "Try `s2.marks = 500`",
+      "Every part of the program can write it"
+     ],
+     "notes": "~4 min. Type it live. If every part of a program can write student.marks = 500, sooner or later one will. Encapsulation: keep data and its methods in one class, and hide the data so outside code reaches it only through controlled public members."
+    },
+    {
+     "type": "code",
+     "title": "Step 2: a private field behind a property",
+     "tag": "2.9 · Building Listing 2.9",
+     "code": "class Student\n{\n    private int marks;\n\n    public int Marks\n    {\n        get { return marks; }\n        set\n        {\n            if (value < 0 || value > 100)\n                throw new ArgumentException(\"Marks must be 0 to 100\");\n            marks = value;\n        }\n    }\n}\n// s2.marks = 500;  does not compile\n// s2.Marks = 500;  throws ArgumentException",
+     "highlight": [
+      3,
+      10,
+      11
+     ],
+     "notes": "~5 min. A property is used like a field but runs code: get when read, set when written. It does the job of Java's getMarks/setMarks, but the caller writes s.Marks = 85. Put a breakpoint in set and run s1.Marks = 85: the debugger stops, so code does run. Short form with no check: public string Name { get; set; }. Misconception: private field plus an empty get/set is not encapsulation; the class must check, or offer no set. Access modifiers: private, protected, internal (Friend), public."
+    },
+    {
+     "type": "code",
+     "title": "Step 3: a static counter",
+     "tag": "2.9 · Listing 2.9",
+     "code": "class Student\n{\n    private int marks;\n    public static int Count { get; private set; }\n    public Student() { Count++; }\n    // Marks property as in step 2\n}\n// in Main\nStudent s1 = new Student();\nStudent s2 = new Student();\ns1.Marks = 85;\ntry { s2.Marks = 500; }\ncatch (ArgumentException ex)\n    { Console.WriteLine(ex.Message); }\nConsole.WriteLine(s1.Marks + \" \" + s2.Marks);\nConsole.WriteLine(Student.Count);\n// Marks must be 0 to 100 / 85 0 / 2",
+     "highlight": [
+      4,
+      5,
+      16
+     ],
+     "notes": "~4 min. Run it. 500 fails the test, so s2 keeps its default, 0. Each object has its own marks, but all share one Count, which outside code can read but not change (private set). In VB.NET the keyword is Shared (Private Shared _count, Public Shared ReadOnly Property Count)."
+    },
+    {
+     "type": "bigidea",
+     "title": "Static members",
+     "tag": "2.9 · Static members",
+     "statement": "A **static** member (`Shared` in VB.NET) belongs to the **class**, not to an object: one copy, used through the class name.",
+     "sub": "You already use them: `Console.WriteLine`, `Math.Sqrt`, `Main`.",
+     "notes": "~2 min. An instance member belongs to each object separately. A static method has no current object, so it cannot use instance members directly. Ask: a student's name, static or instance? (Instance.) The college name shared by all? (Static.)"
+    },
+    {
+     "type": "activity",
+     "title": "Case study: the Butwal store",
+     "mode": "groups",
+     "minutes": 11,
+     "steps": [
+      "(a) Prices are `double`; `(int)(price * 100)` loses paisa",
+      "(b) The program closes when a cashier types \"two\"",
+      "(c) A 30,000-line report built with `report += line`",
+      "(d) Quantities are kept in an `ArrayList`",
+      "(e) A public total field is made negative",
+      "Your part: cause and correction, in one minute"
+     ],
+     "notes": "~11 min. Practice Q13. Five groups, one part each: 5 minutes to prepare, then each group reports in one minute. Push for a reason, not only a fix. The answers come on the next slide."
+    },
+    {
+     "type": "table",
+     "title": "Case study: causes and corrections",
+     "tag": "2.9 · Practice Q13",
+     "headers": [
+      "Part",
+      "Cause",
+      "Correction"
+     ],
+     "rows": [
+      [
+       "(a)",
+       "double: 0.29 not exact; cast cuts off",
+       "decimal prices and totals"
+      ],
+      [
+       "(b)",
+       "int.Parse throws FormatException",
+       "int.TryParse"
+      ],
+      [
+       "(c)",
+       "immutable: each += copies all",
+       "one StringBuilder"
+      ],
+      [
+       "(d)",
+       "ArrayList boxes every int",
+       "List<int>"
+      ],
+      [
+       "(e)",
+       "no encapsulation",
+       "private field, checked Total"
+      ]
+     ],
+     "notes": "~3 min. Confirm or correct each group. Priority: (a), (b) and (e) first, because they cause wrong money or lost bills; then (c); (d) last, a small effect but an easy, safer change."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`try`, `catch`, `finally`, `throw`; specific `catch` first",
+      "`finally` runs with or without an exception",
+      "Never hide an error with an empty `catch`",
+      "Private field behind a checked property",
+      "Static (`Shared`): one copy for the class"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "When does `finally` run?",
+      "Two `Student` objects exist. How many copies of `marks`, and how many of `Count`?"
+     ],
+     "answers": [
+      "With or without an exception.",
+      "Two; one."
+     ],
+     "notes": "~4 min. Alone, on paper, hand in. End of Unit 2."
+    }
+   ]
+  }
+ ]
+}

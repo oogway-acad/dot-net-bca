@@ -1,0 +1,1004 @@
+{
+ "unit": 1,
+ "notes": "Unit 1: Overviews of VB.NET and C#.NET Language. Four 60-minute sessions. Session 1: the platform and its two languages. Session 2: components (MSIL, JIT, assemblies) and scope. Session 3: CLR, CTS and CLS. Session 4: mixing languages and the class library. Keep the abbreviations CLR, CTS, CLS, FCL, BCL, MSIL, JIT and GAC in a corner of the board all unit.",
+ "map_notes": "Show the plan. Everything in Units 2 to 7 runs on top of the pieces we meet here: one intermediate language, one runtime, one set of type rules, one shared library.",
+ "sessions": [
+  {
+   "title": "The platform and its two languages",
+   "topics": "1.1, 1.2",
+   "objectives": [
+    "Describe the .NET Framework and modern .NET",
+    "Tell managed code from unmanaged code",
+    "Write and run Hello in C# and VB.NET, and compare their syntax"
+   ],
+   "notes": "Session 1 of 4 (60 min). Today: what .NET is, its history, and the first program in both languages. Visual Studio open on the projector, with Console App (.NET Framework) ready for C# and Visual Basic.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "questions": [
+      "A C program compiled on Windows gives `marks.exe`. Can you copy it to Linux and run it? Why?",
+      "What does `javac` produce, and which program runs that output?",
+      "Class or object? Give one example from a college database."
+     ],
+     "answers": [
+      "No. It holds native code in the Windows `.exe` format and calls Windows functions; recompile on Linux.",
+      "Bytecode in `.class` files; the Java Virtual Machine (JVM) runs it.",
+      "A class is a template; an object is one instance. `Student` is a class; Anita, roll 21, is an object."
+     ],
+     "notes": "~7 min. Students answer on paper from memory, then compare with a neighbour. Take answers from the room. Q1 and Q2 set up today: C gives native code for one system; Java gives bytecode for a virtual machine. .NET is closer to Java.",
+     "minutes": 7
+    },
+    {
+     "type": "bigidea",
+     "tag": "The big picture",
+     "statement": "Sita writes the fee calculation in **C#**. Ram writes receipt printing in **VB.NET**. How can Ram's code call Sita's class directly?",
+     "sub": "Write your guess in one line. We answer it by the end of the unit.",
+     "notes": "~5 min. Read the story: two students, two languages, one college fee system. On most older platforms, joining two languages is painful. Collect 4-5 guesses on the board and keep them; do not confirm any yet. The answer (same intermediate language, one runtime, one set of type rules) comes in Sessions 2-4. Point to the unit map: everything in Units 2 to 7 runs on these pieces."
+    },
+    {
+     "type": "bigidea",
+     "tag": "1.1 · Definition",
+     "statement": "The **.NET Framework** is Microsoft's platform for building and running applications on Windows: a runtime, the **CLR**, plus a large **class library**.",
+     "sub": "**Managed code** runs under the CLR. **Unmanaged code** (a normal C program) runs directly on the OS.",
+     "notes": "~4 min. Why it was made: a C program must be recompiled for every new kind of machine and manages its own memory; forget one free() and it slowly eats the RAM. Microsoft wanted many languages sharing one library, working together, with memory managed for them. Released in 2002. The CLR handles memory, type checking and errors for managed code. Ask students to say the definition back: runtime plus library."
+    },
+    {
+     "type": "table",
+     "title": "Two lines: the Framework and modern .NET",
+     "tag": "1.1 · Figure 1.2",
+     "headers": [
+      "Year",
+      ".NET Framework (Windows only)",
+      "Modern .NET (cross-platform)"
+     ],
+     "rows": [
+      [
+       "2002",
+       "1.0, with C# and VB.NET",
+       ""
+      ],
+      [
+       "2005",
+       "2.0 adds generics",
+       ""
+      ],
+      [
+       "2007",
+       "3.5 adds LINQ",
+       ""
+      ],
+      [
+       "2010",
+       "4.0",
+       ""
+      ],
+      [
+       "2016",
+       "",
+       "**.NET Core 1.0**: open source"
+      ],
+      [
+       "2019",
+       "4.8",
+       ""
+      ],
+      [
+       "2020",
+       "",
+       "**.NET 5** (new version every year)"
+      ],
+      [
+       "2025",
+       "",
+       "**.NET 10**: long-term support"
+      ]
+     ],
+     "caption": "4.8.1 (2022) is the last Framework version: fixes, but no new features.",
+     "notes": "~3 min. Left column: the Framework, Windows only; 1.0 (2002) shipped with C# and VB.NET. 4.8.1 (2022) is the last version as of 2026 (the notes mark this [verify]); Microsoft supports it as part of Windows with security and reliability fixes only. Right column: in 2016 Microsoft started the open-source, cross-platform .NET Core; in 2020 it became .NET 5, with a new version every year. .NET 10 (November 2025) is a long-term-support release. Microsoft calls this line 'modern .NET'. Figure 1.2 in the notes draws the same as a timeline."
+    },
+    {
+     "type": "warning",
+     "title": ".NET is a platform, not a language",
+     "tag": "1.1 · Common mistake",
+     "wrong": {
+      "text": "\".NET is a programming language.\" The name sounds like one."
+     },
+     "right": {
+      "text": ".NET is a **platform**. C# and VB.NET are languages that **target** it, as Java and Kotlin target the JVM."
+     },
+     "notes": "~2 min. Key idea of 1.1: the .NET Framework is a Windows platform made of a runtime (the CLR) that runs managed code and a class library that every .NET language shares."
+    },
+    {
+     "type": "table",
+     "title": "Framework 4.x or modern .NET?",
+     "tag": "1.1 · Comparison",
+     "headers": [
+      "Criterion",
+      ".NET Framework 4.x",
+      "Modern .NET (Core, 5+)"
+     ],
+     "rows": [
+      [
+       "Operating systems",
+       "Windows only",
+       "Windows, Linux, macOS"
+      ],
+      [
+       "Source code",
+       "Not open source",
+       "Open source"
+      ],
+      [
+       "New features",
+       "None now; fixes only",
+       "New version every November"
+      ],
+      [
+       "Default C# version",
+       "C# 7.3",
+       "Newest C# for that release"
+      ],
+      [
+       "Web",
+       "ASP.NET Web Forms, MVC",
+       "ASP.NET Core (no Web Forms)"
+      ]
+     ],
+     "caption": "This course uses .NET Framework 4.x in Visual Studio: Web Forms (Unit 7) exists only there.",
+     "notes": "~4 min. Read across each row. Stress the Web row: Web Forms exists only in the Framework, and that is why the course uses it. Also: Framework shared assemblies live in one machine-wide store, the GAC (Session 2); modern .NET has no GAC. The core ideas of this unit are the same in both, and carry over to modern .NET."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (1.1)",
+     "mode": "pairs",
+     "minutes": 5,
+     "steps": [
+      "A company wants its new web service on Linux servers. .NET Framework 4.8 or .NET 10? Give one reason.",
+      "Why does this course use .NET Framework, though it gets no new features?"
+     ],
+     "notes": "~5 min. Pairs, then take answers. Q2 (notes Q2): .NET 10, because the Framework runs only on Windows while modern .NET runs on Linux too. Q3 (notes Q3): the course uses Windows Forms and ASP.NET Web Forms; Web Forms exists only in the Framework, and the Framework is still supported on Windows. The core ideas carry over."
+    },
+    {
+     "type": "code",
+     "title": "Hello in C#",
+     "tag": "1.2 · Your first program",
+     "code": "using System;   // short name: Console\n\nnamespace HelloCs\n{\n    class Program\n    {\n        // entry point: the CLR starts here\n        static void Main(string[] args)\n        {\n            Console.WriteLine(\"Hello from C#!\");\n        }\n    }\n}",
+     "highlight": [
+      1,
+      8,
+      10
+     ],
+     "callouts": [
+      "`using System;` for short names",
+      "`static void Main`: the **entry point**",
+      "Output: `Hello from C#!`"
+     ],
+     "notes": "~7 min. Live: File > New > Project > Console App (.NET Framework), language C#, name HelloCs. Press Ctrl+F5 (run without debugging). Visual Studio creates almost exactly this code. C# is C-family: braces, semicolons, case-sensitive; compiler csc.exe. Entry point = where the program starts. static, because no object exists yet at start-up; void, because it returns nothing. Ask: what will it print? Then run it."
+    },
+    {
+     "type": "code",
+     "title": "Hello in VB.NET",
+     "tag": "1.2 · Your first program",
+     "code": "Imports System   ' short name: Console\n\nModule HelloVb\n    ' Sub Main is the entry point\n    Sub Main()\n        Console.WriteLine(\"Hello from VB.NET!\")\n    End Sub\nEnd Module",
+     "highlight": [
+      1,
+      3,
+      5,
+      6
+     ],
+     "callouts": [
+      "`Module`: all members are shared (static)",
+      "`Sub` returns nothing; `Function` returns a value",
+      "Same `Console.WriteLine` from the library"
+     ],
+     "notes": "~6 min. Live: same steps, language Visual Basic, name HelloVb. Output: Hello from VB.NET! VB.NET is the object-oriented successor of Visual Basic 6: English keywords, one statement per line, case-insensitive; compiler vbc.exe. A module is a container whose members are all shared, so Sub Main needs no static keyword. Both programs call the same Console.WriteLine from the shared class library, and both compilers produce the same intermediate language."
+    },
+    {
+     "type": "table",
+     "title": "C# and VB.NET side by side",
+     "tag": "1.2 · Comparison",
+     "headers": [
+      "Criterion",
+      "C#",
+      "VB.NET"
+     ],
+     "rows": [
+      [
+       "Use a namespace",
+       "`using System;`",
+       "`Imports System`"
+      ],
+      [
+       "Container for `Main`",
+       "`class Program`",
+       "`Module HelloVb`"
+      ],
+      [
+       "End of statement",
+       "`;`",
+       "End of line"
+      ],
+      [
+       "Declare a variable",
+       "`int marks = 85;`",
+       "`Dim marks As Integer = 85`"
+      ],
+      [
+       "Compiled output",
+       "MSIL (Section 1.3)",
+       "the same MSIL"
+      ]
+     ],
+     "reveal": true,
+     "caption": "The language changes how you write, not what the program can do.",
+     "notes": "~7 min (about 1 min per row). Before each row appears, students write the VB.NET cell from the two programs on screen (or from what they guess); then show the row. Other rows in the notes table: case of names (C# case-sensitive, VB.NET not), blocks ({ } versus End If, End Sub, Next), comments (// versus '). Status: C# is actively developed (this course uses C# 7.3); VB.NET is supported, but Microsoft said in 2020 it will add no new language features. Misconception: VB.NET is not VB6 renamed; it has classes, inheritance, interfaces and exceptions."
+    },
+    {
+     "type": "compare",
+     "title": "Case matters in C#, not in VB.NET",
+     "tag": "1.2 · Check yourself Q2",
+     "left": {
+      "heading": "C#: case-sensitive",
+      "points": [
+       "`total` is a new, undeclared name",
+       "Build fails: error **CS0103**"
+      ],
+      "code": "int Total = 5;\nConsole.WriteLine(total);"
+     },
+     "right": {
+      "heading": "VB.NET: case-insensitive",
+      "points": [
+       "`total` and `Total` are one variable",
+       "Builds and prints 5"
+      ],
+      "code": "Dim Total As Integer = 5\nConsole.WriteLine(total)"
+     },
+     "notes": "~5 min. Do this live first, then show the slide. In C#: declare int Total = 5; and print total. Read error CS0103 together: the name 'total' does not exist in the current context. Then do the same in VB.NET, where it builds and prints 5. Ask: why? C# is case-sensitive, so total is a different, undeclared name; VB.NET is case-insensitive."
+    },
+    {
+     "type": "summary",
+     "points": [
+      ".NET = a **platform**: runtime (CLR) + class library",
+      "Managed code runs under the CLR; unmanaged runs on the OS",
+      "Framework 4.x: Windows only, fixes only; modern .NET: cross-platform",
+      "C#: braces, `;`, case-sensitive; VB.NET: English keywords, not",
+      "Both compile to the **same** intermediate language"
+     ],
+     "notes": "~1 min. Read the points with the class. Key idea of 1.2: C# and VB.NET differ in syntax only; both use the same runtime and library."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Is .NET a language? Explain in one sentence.",
+      "Write `Dim marks As Integer = 85` in C#."
+     ],
+     "answers": [
+      "No: a platform, a runtime plus a library; C# and VB.NET are languages that target it.",
+      "`int marks = 85;`"
+     ],
+     "notes": "~4 min. Collect the slips. If many call .NET a language, open Session 2 with the warning slide again."
+    }
+   ]
+  },
+  {
+   "title": "Components and scope",
+   "topics": "1.3, 1.4",
+   "objectives": [
+    "Name the main components of the .NET Framework",
+    "Trace source code through MSIL and the JIT compiler",
+    "Explain assemblies, private and shared, and the GAC",
+    "Recommend a .NET technology for an application"
+   ],
+   "notes": "Session 2 of 4 (60 min). Today: what happens between your .cs file and the text on the screen, and what you can build with .NET. Have ildasm ready in the Developer Command Prompt and the interactive page 'Two compilations: MSIL, then JIT' open.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Retrieval starter",
+     "questions": [
+      "Explain in your own words the difference between managed and unmanaged code.",
+      "Rewrite this VB.NET line in C#: `Dim city As String = \"Biratnagar\"`"
+     ],
+     "answers": [
+      "Managed code runs under the CLR, which manages memory, checks types and handles errors. Unmanaged code (a C program) runs directly on the OS; the programmer manages memory.",
+      "`string city = \"Biratnagar\";`"
+     ],
+     "notes": "~5 min. 1.1 Check yourself Q1 and 1.2 Check yourself Q1. On paper, then compare with a neighbour. Point to CLR in the board corner and ask for its full form."
+    },
+    {
+     "type": "table",
+     "title": "Main components, layer by layer",
+     "tag": "1.3 · Figure 1.3",
+     "headers": [
+      "Layer (top to bottom)",
+      "Its job"
+     ],
+     "rows": [
+      [
+       "C#, VB.NET, other languages",
+       "you write code; compilers make MSIL"
+      ],
+      [
+       "CLS and CTS rules",
+       "types from every language fit together"
+      ],
+      [
+       "ASP.NET, Windows Forms, ADO.NET",
+       "web, desktop and data frameworks"
+      ],
+      [
+       "Base Class Library (core of the FCL)",
+       "basic types, collections, files"
+      ],
+      [
+       "Common Language Runtime (CLR)",
+       "runs the code"
+      ],
+      [
+       "Windows operating system",
+       "the CLR talks to it"
+      ]
+     ],
+     "caption": "Five components: CLR, FCL, CTS and CLS, languages and compilers, ADO.NET / Windows Forms / ASP.NET.",
+     "notes": "~5 min. A favourite long exam question. Students copy the five components from the caption: 1 CLR runs the code; 2 FCL, the reusable classes; 3 CTS and CLS, the shared type rules; 4 languages and their compilers; 5 application frameworks. On the board, draw the layers as a stack, top down, as in Figure 1.3 of the notes (the slide lists the same layers top to bottom): you write in a language; the CTS and CLS make types from every language fit together; your code calls application frameworks (ADO.NET for data, Windows Forms for desktop, ASP.NET for web) built on the Base Class Library; all of it runs on the CLR, which talks to Windows."
+    },
+    {
+     "type": "diagram",
+     "title": "Compile time, then run time",
+     "tag": "1.3 · Figure 1.4",
+     "mermaid": "flowchart TB\n  subgraph CT[\"Compile time\"]\n    direction LR\n    A[\"Hello.cs<br/>Hello.vb\"] --> C[\"csc.exe<br/>vbc.exe\"] --> D[\"Assembly:<br/>MSIL + metadata\"]\n  end\n  subgraph RT[\"Run time (CLR)\"]\n    direction LR\n    E[\"Class loader\"] --> F[\"JIT compiler\"] --> G[\"Native code runs\"]\n  end\n  CT --> RT",
+     "caption": "Figure 1.4: the JIT converts each method on its first call; later calls skip the JIT step.",
+     "notes": "~4 min. Unlike C, a .NET compiler does not produce machine code. Compile time: each language compiler produces an assembly of MSIL (Microsoft Intermediate Language, standardised as CIL), which is CPU-independent. Run time: the CLR loads the assembly, the JIT (Just-In-Time) compiler converts each method to native code on its first call, and the processor runs it. The native code stays in memory. Why the extra step? One assembly runs on a 32-bit or 64-bit PC, and C# and VB.NET mix freely. The cost: a little start-up time, which NGen (Native Image Generator) can remove by precompiling. Analogy: a recipe in a common language (MSIL) that a local cook (the JIT) prepares once in each kitchen."
+    },
+    {
+     "type": "table",
+     "title": "What is inside an assembly?",
+     "tag": "1.3 · Definitions",
+     "headers": [
+      "Part",
+      "What it is"
+     ],
+     "rows": [
+      [
+       "Assembly",
+       "the unit of deployment: an `.exe` or `.dll` file"
+      ],
+      [
+       "MSIL",
+       "CPU-independent code from the compiler"
+      ],
+      [
+       "Metadata",
+       "describes every type and member inside"
+      ],
+      [
+       "Manifest",
+       "describes the assembly: name, version, culture, files, dependencies"
+      ]
+     ],
+     "caption": "Metadata describes what is inside; the manifest describes the assembly as a whole.",
+     "notes": "~3 min. Students copy the four rows. Culture means language or region. Ask (1.3 Check yourself Q2, preview): what is the difference between metadata and the manifest? Metadata: types and members inside; manifest: the assembly itself."
+    },
+    {
+     "type": "activity",
+     "title": "Two compilations: MSIL, then JIT",
+     "mode": "class",
+     "minutes": 3,
+     "steps": [
+      "`Main` calls `PrintReport`, `ShowFee`, `PrintReport`, `PrintReport`",
+      "Predict: how many methods does the JIT convert, with `Main`?",
+      "Which method does it never convert?",
+      "Type the calls, build, and step through the run"
+     ],
+     "notes": "~3 min. Project the interactive page jit-compiler.html. Take predictions first. Answer: 3 methods (Main, PrintReport, ShowFee); each is converted once, on its first call. A method that is never called is never converted. The repeated PrintReport calls reuse the native code."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 1",
+     "question": "You compile `Hello.cs` with `csc.exe`. What does `Hello.exe` contain?",
+     "options": [
+      "Native machine code for your processor",
+      "MSIL, metadata and a manifest",
+      "The C# source text, to be interpreted",
+      "MSIL and a copy of the CLR"
+     ],
+     "answer": "B",
+     "explain": "The compiler makes an assembly of MSIL with metadata and a manifest; the JIT makes native code later.",
+     "notes": "~7 min. Vote, discuss in pairs, vote again. A: believes .NET compiles like C. C: believes C# is interpreted. D: believes every program carries its own runtime."
+    },
+    {
+     "type": "code",
+     "title": "Looking inside HelloCs.exe with ILDASM",
+     "tag": "1.3 · Worked example",
+     "code": ".method private hidebysig static void Main(string[] args) cil managed\n{\n  .entrypoint\n  .maxstack  8\n  IL_0000:  nop\n  IL_0001:  ldstr      \"Hello from C#!\"\n  IL_0006:  call       void [mscorlib]System.Console::WriteLine(string)\n  IL_000b:  nop\n  IL_000c:  ret\n}",
+     "highlight": [
+      6,
+      7
+     ],
+     "notes": "~7 min. Live: in the Developer Command Prompt type ildasm HelloCs.exe and double-click Main (Debug build). Find ldstr and call only (highlighted): ldstr loads the string, call calls WriteLine; [mscorlib] is metadata naming the assembly that holds Console; cil managed means managed MSIL, not machine code. .entrypoint marks where the CLR starts; ret returns. nop (no operation) is added in Debug builds so the debugger can stop on lines such as the opening brace. hidebysig and similar words are details to ignore. This line is long on purpose: it is ILDASM's real output."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 2",
+     "question": "A program calls the method `CalculateFee` 1,000 times in one run. How many times does the JIT compiler convert it?",
+     "options": [
+      "1,000",
+      "1",
+      "0, because `csc.exe` already made native code",
+      "Once for each line, each time it runs"
+     ],
+     "answer": "B",
+     "explain": "The JIT converts a method on its first call and keeps the native code; nothing is interpreted line by line.",
+     "notes": "~6 min. Vote, pairs, vote again. A: believes native code is thrown away after each call. C: believes there is only one compilation. D: believes the JIT compiler is an interpreter. This is the 1.3 misconception 'C# is interpreted, like Python'."
+    },
+    {
+     "type": "compare",
+     "title": "Private or shared assembly?",
+     "tag": "1.3 · Kinds of assembly",
+     "left": {
+      "heading": "Private assembly",
+      "points": [
+       "In the application's own folder",
+       "Used only by that application"
+      ]
+     },
+     "right": {
+      "heading": "Shared assembly",
+      "points": [
+       "Used by many applications",
+       "Installed in the **GAC** (Global Assembly Cache)",
+       "Needs a **strong name**: name, version, culture, public-key token"
+      ]
+     },
+     "notes": "~3 min. The GAC is a machine-wide folder for shared assemblies. A strong name is created with a digital key, so two versions of one library can live side by side. For .NET Framework 4.x the GAC is C:\\Windows\\Microsoft.NET\\assembly, managed with the gacutil tool."
+    },
+    {
+     "type": "activity",
+     "title": "Five clients: a technology and a reason",
+     "mode": "pairs",
+     "minutes": 12,
+     "steps": [
+      "Grocery shop: billing screen on one Windows PC",
+      "College: results online, server runs Linux",
+      "Clinic: Windows program saves patients in SQL Server",
+      "Bus company: phone app for tickets",
+      "Student team: a 2D game"
+     ],
+     "notes": "~12 min. Students may use the table in 1.4 of the notes. Think-pair-share: 2 min alone, 4 min in pairs, 6 min to share. Expected: shop, Windows Forms (or WPF), desktop program on Windows. College, ASP.NET Core on modern .NET, because the Framework runs only on Windows (the trap; if a pair writes 'Web Forms', send them to the first row of the table in 1.1). Clinic, ADO.NET called from the desktop program. Bus company, .NET MAUI (Xamarin in older projects). Game, Unity with C# scripts. This course builds three: Windows Forms (Unit 5), ADO.NET (Unit 6), ASP.NET Web Forms (Unit 7)."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Components: CLR, FCL, CTS/CLS, languages, ADO.NET/WinForms/ASP.NET",
+      "Two compilations: compiler → **MSIL**; JIT → **native code**",
+      "JIT converts each method **once**, on its first call",
+      "Assembly = MSIL + metadata + manifest",
+      "Shared assemblies need a strong name to enter the GAC"
+     ],
+     "notes": "~1 min. Key idea of 1.3: compilers turn every .NET language into MSIL; at run time the JIT turns MSIL into native code, method by method. Key idea of 1.4: .NET covers desktop, web, data, services, cloud, mobile and games."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Put in order: JIT compiler, `csc.exe`, class loader, native code.",
+      "What must an assembly have before it can go into the GAC?"
+     ],
+     "answers": [
+      "`csc.exe`, class loader, JIT compiler, native code.",
+      "A strong name."
+     ],
+     "notes": "~4 min. Collect the slips. If the order is often wrong, redraw Figure 1.4 in the next starter."
+    }
+   ]
+  },
+  {
+   "title": "CLR, CTS and CLS",
+   "topics": "1.5",
+   "objectives": [
+    "Explain the services of the CLR, including garbage collection",
+    "Predict the CTS type of a C# or VB.NET type",
+    "Explain why a public member breaks the CLS"
+   ],
+   "notes": "Session 3 of 4 (60 min). Today: the three building blocks. Have CtsDemo and the FeeLib class library ready to build. Draw a large circle (CTS) with a smaller one inside (CLS) at the side of the board.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Retrieval starter",
+     "questions": [
+      "List the stages a VB.NET source file passes through before its first line runs on the processor.",
+      "What is the difference between metadata and the manifest of an assembly?"
+     ],
+     "answers": [
+      "`.vb` file → `vbc.exe` → assembly (MSIL + metadata) → CLR class loader → JIT compiler → native code runs.",
+      "Metadata describes each type and member inside; the manifest describes the assembly as a whole: name, version, culture, files, dependencies."
+     ],
+     "notes": "~5 min. 1.3 Check yourself Q1 and Q2. On paper, then compare. Point to JIT and GAC in the board corner and ask for the full forms."
+    },
+    {
+     "type": "diagram",
+     "title": "Three building blocks",
+     "tag": "1.5 · Figure 1.5",
+     "mermaid": "flowchart TB\n  CLS[\"CLS: rules for public members\"] -- \"subset of\" --> CTS[\"CTS: all .NET types\"]\n  CTS -- \"used by\" --> CLR[\"CLR: runs the code\"]",
+     "caption": "Sita's method takes an int; Ram passes an Integer. Who says they are the same?",
+     "notes": "~2 min. Ask the two questions from the notes: how does the computer know that Sita's int and Ram's Integer are the same? And who frees memory when Ram is finished with an object? The three blocks answer them. Keep this figure in mind for the whole session."
+    },
+    {
+     "type": "table",
+     "title": "What the CLR does",
+     "tag": "1.5 · CLR services",
+     "headers": [
+      "CLR service",
+      "What it does"
+     ],
+     "rows": [
+      [
+       "Class loader",
+       "loads assemblies and types when first needed"
+      ],
+      [
+       "Code verifier",
+       "checks that MSIL is type-safe"
+      ],
+      [
+       "JIT compiler",
+       "MSIL to native code, one method at a time"
+      ],
+      [
+       "Garbage collector",
+       "frees objects no longer in use"
+      ],
+      [
+       "Exception manager",
+       "passes errors to `try`/`catch`, even across languages"
+      ],
+      [
+       "Thread support",
+       "runs several tasks at once"
+      ],
+      [
+       "Security engine",
+       "stops code doing what it is not allowed"
+      ],
+      [
+       "Interop",
+       "calls unmanaged code: Windows DLLs, COM"
+      ]
+     ],
+     "caption": "The CLR is to .NET what the JVM is to Java.",
+     "notes": "~5 min. Definition: the CLR is the execution engine of the .NET Framework. Go through the services; the code verifier is strictly enforced for code that is not fully trusted. Ask of each: 'Does it run my program, or do I call it?' The CLR runs your code; your code calls the library."
+    },
+    {
+     "type": "compare",
+     "title": "Who frees the memory?",
+     "tag": "1.5 · Garbage collection",
+     "left": {
+      "heading": "C: you do",
+      "points": [
+       "`malloc()` to get memory",
+       "Forget `free()`: a memory leak"
+      ]
+     },
+     "right": {
+      "heading": "C#: the garbage collector",
+      "points": [
+       "Write `new`; never free anything",
+       "GC frees objects no variable can reach",
+       "Generations 0, 1, 2: new objects start in 0",
+       "Gen 0 checked often: most objects die young"
+      ]
+     },
+     "notes": "~6 min. Garbage collection (GC): the CLR finds objects that no variable can reach any more and frees their memory. Objects that survive a collection move to an older generation. Most objects die young, so checking generation 0 often and older generations rarely keeps collection fast. Misconception: the GC does NOT free an object as soon as you finish with it; it runs when the CLR decides. Ask (1.5 Check yourself Q3): what goes wrong in a long-running server with no GC and forgetful programmers? Memory grows until the server slows down and crashes (a memory leak)."
+    },
+    {
+     "type": "table",
+     "title": "One CTS type, two keywords",
+     "tag": "1.5 · Common Type System",
+     "headers": [
+      "CTS type",
+      "C#",
+      "VB.NET",
+      "Value or reference",
+      "CLS?"
+     ],
+     "rows": [
+      [
+       "`System.Int32`",
+       "`int`",
+       "`Integer`",
+       "Value",
+       "Yes"
+      ],
+      [
+       "`System.Double`",
+       "`double`",
+       "`Double`",
+       "Value",
+       "Yes"
+      ],
+      [
+       "`System.String`",
+       "`string`",
+       "`String`",
+       "Reference",
+       "Yes"
+      ],
+      [
+       "`System.UInt32`",
+       "`uint`",
+       "`UInteger`",
+       "Value",
+       "**No**"
+      ]
+     ],
+     "reveal": true,
+     "caption": "Keywords are only nicknames for CTS types.",
+     "notes": "~6 min. The CTS defines how types are declared, used and managed; every type in every language maps to a CTS type. Value types hold their data directly; reference types hold a reference to an object on the managed heap. Before each row, give the CTS name and let students guess the C# and VB.NET keywords. Other rows in the notes: Int64 (long, Long), Decimal, Boolean (bool, Boolean), Char, DateTime (no C# keyword; VB.NET Date), Object. Point at UInt32: in the CTS, but not in the CLS; draw it between the two circles."
+    },
+    {
+     "type": "code",
+     "title": "CtsDemo: ask the CLR for the real type",
+     "tag": "1.5 · Worked example",
+     "code": "int marks = 85;      // C# keyword\nInt32 total = 500;   // CTS name, same type\nConsole.WriteLine(marks.GetType().FullName);\nConsole.WriteLine(total.GetType().FullName);\nConsole.WriteLine(typeof(double).FullName);\nConsole.WriteLine(typeof(string).FullName);\nConsole.WriteLine(int.MaxValue);\nConsole.WriteLine(typeof(int).IsValueType);\nConsole.WriteLine(typeof(string).IsValueType);",
+     "highlight": [
+      3,
+      4,
+      7
+     ],
+     "callouts": [
+      "Prints `System.Int32` twice: **one** type",
+      "Then `System.Double`, `System.String`",
+      "`2147483647` = 2^31 − 1: CTS fixes 32 bits",
+      "`True`, `False`: value vs reference type"
+     ],
+     "notes": "~4 min. This is the body of Main in CtsDemo (the notes give the full program, with using System; and the class). Ask for predictions, then run it. Output, in order: System.Int32, System.Int32, System.Double, System.String, 2147483647, True, False. The VB.NET version (Dim marks As Integer = 85, GetType(Double).FullName, Integer.MaxValue) prints exactly the same seven lines. The largest Int32 is the same in both languages because the CTS fixes its size."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 3",
+     "question": "What does this print?",
+     "code": "int a = 5;\nConsole.WriteLine(a.GetType().Name + \" \" +\n    (typeof(int) == typeof(Int32)));",
+     "options": [
+      "`int True`",
+      "`Int32 True`",
+      "`Int32 False`",
+      "`int False`"
+     ],
+     "answer": "B",
+     "explain": "`int` is a nickname for `System.Int32`: the real name is `Int32`, and the two types are equal.",
+     "notes": "~6 min. Vote, pairs, vote again. Checked by compiling. A: believes the keyword is the real type name. C: believes int and Int32 are two similar types. D: holds both of these beliefs together."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: TryTypes",
+     "mode": "individual",
+     "minutes": 5,
+     "task": "Predict the four output lines on paper, using the CTS table. Then compare with a neighbour.",
+     "code": "Sub Main()   ' in Module TryTypes\n    Console.WriteLine(GetType(Long).FullName)\n    ' prints System.Int64\n    ' add: the FullName of Char\n    ' add: the FullName of Boolean\n    ' add: whether Decimal is a value type\nEnd Sub",
+     "notes": "~5 min. Answer: System.Int64, System.Char, System.Boolean, True. The added lines: Console.WriteLine(GetType(Char).FullName), Console.WriteLine(GetType(Boolean).FullName), Console.WriteLine(GetType(Decimal).IsValueType). (Imports System omitted on the slide to fit.)"
+    },
+    {
+     "type": "bigidea",
+     "tag": "1.5 · Common Language Specification",
+     "statement": "The **CLS** is a subset of the CTS: rules that a library's **public** members follow so that **any** .NET language can use them.",
+     "sub": "No unsigned types in public members · no names differing only in case · arrays start at 0",
+     "notes": "~3 min. Why: not every language supports every CTS type (VB.NET gained UInteger only in 2005), and VB.NET ignores case. Code that follows the rules is CLS-compliant. The rules apply only to public members; inside a method any CTS type is fine. Misconception: CTS and CLS are not the same thing; point to the two circles."
+    },
+    {
+     "type": "code",
+     "title": "FeeLib: let the compiler check the CLS",
+     "tag": "1.5 · CLSCompliant",
+     "code": "using System;\n[assembly: CLSCompliant(true)]   // check the CLS\n\nnamespace FeeLib\n{\n    public class FeeCalculator\n    {\n        // uint is not in the CLS\n        public uint TotalFee(uint months)\n        {\n            return months * 2500;\n        }\n    }\n}",
+     "highlight": [
+      2,
+      9
+     ],
+     "callouts": [
+      "CS3002: return type not CLS-compliant",
+      "CS3001: argument type `uint` not CLS-compliant",
+      "It still **builds**: these are warnings",
+      "Fix: change both `uint` to `int`"
+     ],
+     "notes": "~6 min. Live: build FeeLib. Read the two warnings together: warning CS3002: Return type of 'FeeCalculator.TotalFee(uint)' is not CLS-compliant; warning CS3001: Argument type 'uint' is not CLS-compliant. Change both uint to int and build again: no warnings. Ask (1.5 Check yourself Q2): a C# library has public GetMarks() and getMarks(); what problem does a VB.NET programmer have? VB.NET sees one name twice; rule broken: public names must not differ only in case."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 4",
+     "question": "A library has `[assembly: CLSCompliant(true)]`. This public method is in a public class. What happens when you build it?",
+     "code": "public int Total(int months)\n{\n    uint rate = 2500;\n    return months * (int)rate;\n}",
+     "options": [
+      "An error: `uint` is not allowed",
+      "A CLS warning",
+      "No CLS warning",
+      "It builds, but VB.NET cannot call `Total`"
+     ],
+     "answer": "C",
+     "explain": "The CLS rules cover only public members. `uint` here is a local variable, which other languages never see.",
+     "notes": "~7 min. Vote, pairs, vote again. Checked by compiling. A: believes breaking a CLS rule stops the build. B: believes the rules also cover code inside a method. D: believes other languages can see local variables."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "CLR: loads, verifies, JIT-compiles, collects garbage",
+      "GC frees unreachable objects; generations 0, 1, 2",
+      "CTS: all types; `int` = `Integer` = `System.Int32`",
+      "CLS: subset of rules for **public** members only",
+      "`uint` is in the CTS, not in the CLS"
+     ],
+     "notes": "~1 min. Key idea of 1.5: the CLR runs and manages the code, the CTS defines one shared set of types, and the CLS is the subset of rules that lets every language use a library."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "What is the CTS name of VB.NET `Integer`?",
+      "Name one type that is in the CTS but not in the CLS."
+     ],
+     "answers": [
+      "`System.Int32`",
+      "`System.UInt32` (or `uint`)"
+     ],
+     "notes": "~4 min. Collect the slips. Next session we finally answer Sita and Ram's question with a real VB.NET library called from C#."
+    }
+   ]
+  },
+  {
+   "title": "Mixing languages and the class library",
+   "topics": "1.5, 1.6",
+   "objectives": [
+    "Call a VB.NET class library from C#",
+    "Explain the BCL, the FCL and namespaces",
+    "Choose the right namespace for a task",
+    "Tell a namespace from an assembly"
+   ],
+   "notes": "Session 4 of 4 (60 min). Today: the answer to Sita and Ram's question, then the class library. Have a solution ready with an empty VB.NET Class Library (.NET Framework) project GradeLib and a C# console project GradeApp. If time is short, set Q13 as homework; keep the GradeLib demo.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Retrieval starter",
+     "questions": [
+      "Why can the C# `int` and the VB.NET `Integer` be passed to each other's methods without any conversion?",
+      "A C# library has public methods `GetMarks()` and `getMarks()`. What problem does a VB.NET programmer have? Which CLS rule is broken?"
+     ],
+     "answers": [
+      "Both are nicknames for the CTS type `System.Int32`; in the MSIL both become `System.Int32`, so the CLR sees one type.",
+      "VB.NET is case-insensitive, so it sees one name twice. Rule: public names must not differ only in case."
+     ],
+     "notes": "~5 min. 1.5 Check yourself Q1 and Q2. On paper, then compare. Point to CTS and CLS in the board corner."
+    },
+    {
+     "type": "code",
+     "title": "Ram's VB.NET library: GradeLib",
+     "tag": "1.5 · A VB.NET library used from C#",
+     "code": "' GradeLib: a VB.NET class library (builds GradeLib.dll)\nPublic Class Grader\n    ' Returns a letter grade for marks out of 100\n    Public Function GradeOf(marks As Integer) As String\n        If marks >= 80 Then\n            Return \"A\"\n        ElseIf marks >= 60 Then\n            Return \"B\"\n        Else\n            Return \"C\"\n        End If\n    End Function\nEnd Class",
+     "highlight": [
+      2,
+      4
+     ],
+     "callouts": [
+      "Project **GradeLib** = root namespace",
+      "Full name: `GradeLib.Grader`",
+      "Public: `Integer` in, `String` out"
+     ],
+     "notes": "~4 min. Live: type this into the VB.NET Class Library (.NET Framework) project GradeLib and build. VB.NET uses the project name as the root namespace, so the full class name is GradeLib.Grader. Ask: does the public method use only CLS types? (Yes: Integer and String.)"
+    },
+    {
+     "type": "code",
+     "title": "Sita's C# program calls it",
+     "tag": "1.5 · A VB.NET library used from C#",
+     "code": "using System;\nusing GradeLib;   // the VB.NET library\n\nclass Program   // in namespace GradeApp\n{\n    static void Main(string[] args)\n    {\n        Grader g = new Grader();   // VB.NET class\n        int[] marks = { 85, 67, 42 };\n        foreach (int m in marks)\n        {\n            Console.WriteLine(m + \" -> \" + g.GradeOf(m));\n        }\n    }\n}",
+     "highlight": [
+      2,
+      8,
+      12
+     ],
+     "callouts": [
+      "First: **Add Reference** to GradeLib",
+      "Then `using GradeLib;`",
+      "Prints `85 -> A`, `67 -> B`, `42 -> C`"
+     ],
+     "notes": "~5 min. Live: in GradeApp right-click References > Add Reference > Projects, tick GradeLib. Type the code. Before running, ask the class to predict the three lines: 85 -> A, 67 -> B, 42 -> C. Run it. Now go back to the guesses from Session 1 on the board: which were right?"
+    },
+    {
+     "type": "concept",
+     "title": "Why C# understands a VB.NET class",
+     "tag": "1.5 · How it works",
+     "points": [
+      "`vbc.exe` put MSIL and **metadata** in `GradeLib.dll`",
+      "`csc.exe` read it: `System.Int32` in, `System.String` out",
+      "`Integer` = `int` = `System.Int32`: no conversion",
+      "Only CLS types; **one CLR** runs both"
+     ],
+     "mermaid": "flowchart TB\n  V[\"GradeLib.vb\"] --> DLL[\"GradeLib.dll: MSIL + metadata\"]\n  C[\"Program.cs\"] --> EXE[\"GradeApp.exe\"]\n  DLL -. \"csc reads metadata\" .-> EXE\n  DLL --> R[\"One CLR runs both\"]\n  EXE --> R",
+     "split": 0.5,
+     "notes": "~3 min. This is the main idea of the unit, and the answer to Sita and Ram's question: same intermediate language (MSIL), one runtime (CLR), one set of type rules (CTS, kept within the CLS). Ask a student to say it back in one sentence."
+    },
+    {
+     "type": "bigidea",
+     "tag": "1.6 · Definition",
+     "statement": "The **FCL** is the whole class library of the Framework. Its core, the **BCL**, holds the basic types: `Object`, `String`, `Int32`, `Console`, `Math`.",
+     "sub": "A **namespace** is a named group of related types, e.g. `System.IO` for files.",
+     "notes": "~3 min. Hook: you need a square root, a date plus 100 days, and a list that grows. In C you would write code for each. In .NET it is already written, tested and shared by every language. FCL = Framework Class Library; BCL = Base Class Library (also collections, files, exceptions). Namespaces organise the library and avoid name clashes. Why it matters: reuse and reliability (every form in Unit 5 inherits from System.Windows.Forms.Form), and consistency (learn Console.WriteLine once)."
+    },
+    {
+     "type": "table",
+     "title": "Namespaces you will meet",
+     "tag": "1.6 · Figure 1.6",
+     "headers": [
+      "Namespace",
+      "What it contains",
+      "Used in"
+     ],
+     "rows": [
+      [
+       "`System`",
+       "basic types, `Console`, `Math`, `DateTime`",
+       "every unit"
+      ],
+      [
+       "`System.Collections.Generic`",
+       "`List<T>`, `Dictionary<TKey, TValue>`",
+       "Units 2–4"
+      ],
+      [
+       "`System.Text`",
+       "`StringBuilder`, text encodings",
+       "Units 2, 6"
+      ],
+      [
+       "`System.IO`",
+       "files, folders, streams",
+       "Units 3, 5"
+      ],
+      [
+       "`System.Linq`",
+       "queries: `Max`, `Average`, `Where`",
+       "Unit 5"
+      ],
+      [
+       "`System.Data.SqlClient`",
+       "ADO.NET classes for SQL Server",
+       "Unit 6"
+      ],
+      [
+       "`System.Windows.Forms`",
+       "forms, buttons, text boxes",
+       "Units 5, 6"
+      ],
+      [
+       "`System.Web`",
+       "ASP.NET pages, sessions, cookies",
+       "Unit 7"
+      ]
+     ],
+     "mono": [
+      0
+     ],
+     "caption": "Figure 1.6 shows these as a tree under System.",
+     "notes": "~2 min. Leave this slide up for a moment: students need it for the 'Your turn' in a few minutes. System.Data and System.Data.SqlClient together hold the ADO.NET classes."
+    },
+    {
+     "type": "code",
+     "title": "LibraryTour: predict each line",
+     "tag": "1.6 · Worked example",
+     "code": "using System;\nusing System.Collections.Generic;   // List<T>\nusing System.Linq;                  // Max(), Average()\n\n// inside Main:\nConsole.WriteLine(Math.Sqrt(144));                 // System.Math\nDateTime start = new DateTime(2025, 1, 1);         // System.DateTime\nConsole.WriteLine(start.AddDays(100).ToString(\"yyyy-MM-dd\"));\nList<int> marks = new List<int> { 72, 65, 90 };\nmarks.Add(81);                                     // list grows\nConsole.WriteLine(string.Join(\", \", marks));\nConsole.WriteLine(marks.Max());\nConsole.WriteLine(marks.Average());\nConsole.WriteLine(\"kathmandu\".ToUpper());          // System.String",
+     "highlight": [
+      6,
+      8,
+      12,
+      13
+     ],
+     "notes": "~3 min. Task: for a student's four test marks, print the best and the average, and a date 100 days after the start of term. The using lines sit at the top of the file; the calls are inside Main of class Program, namespace LibraryTour. Students write their prediction for each of the six output lines on paper. Do not run it yet."
+    },
+    {
+     "type": "table",
+     "title": "LibraryTour: the output",
+     "tag": "1.6 · Worked example",
+     "headers": [
+      "Call",
+      "Output",
+      "Namespace"
+     ],
+     "rows": [
+      [
+       "`Math.Sqrt(144)`",
+       "12",
+       "`System`"
+      ],
+      [
+       "`start.AddDays(100)`",
+       "2025-04-11",
+       "`System`"
+      ],
+      [
+       "`string.Join(\", \", marks)`",
+       "72, 65, 90, 81",
+       "`System`"
+      ],
+      [
+       "`marks.Max()`",
+       "90",
+       "`System.Linq`"
+      ],
+      [
+       "`marks.Average()`",
+       "77",
+       "`System.Linq`"
+      ],
+      [
+       "`\"kathmandu\".ToUpper()`",
+       "KATHMANDU",
+       "`System`"
+      ]
+     ],
+     "mono": [
+      0,
+      1
+     ],
+     "caption": "(72 + 65 + 90 + 81) / 4 = 308 / 4 = 77. The VB.NET version prints the same.",
+     "notes": "~3 min. Run the program, then show this slide. Check predictions. AddDays handles month lengths: 1 January + 100 days = 11 April 2025. List<int> (VB: List(Of Integer)) from System.Collections.Generic grows with Add; an array cannot. Every call is identical in both languages; only the syntax around it changes."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: which namespace and using line?",
+     "mode": "pairs",
+     "minutes": 6,
+     "steps": [
+      "(a) Read a text file `marks.txt` → `System.IO` (done for you)",
+      "(b) A `Dictionary` of roll numbers to names",
+      "(c) Build a long string piece by piece with `StringBuilder`",
+      "(d) Open a connection to SQL Server"
+     ],
+     "notes": "~6 min. Without running anything. Then check with the namespace table. Answers: (b) System.Collections.Generic, using System.Collections.Generic; (c) System.Text, using System.Text; (d) System.Data.SqlClient, using System.Data.SqlClient;"
+    },
+    {
+     "type": "warning",
+     "title": "using loads nothing",
+     "tag": "1.6 · Common mistake",
+     "wrong": {
+      "text": "\"`using GradeLib;` (or `using System.Data;`) adds the library to my program\", like C's `#include`."
+     },
+     "right": {
+      "text": "`using` only allows **short names**. The project needs a **reference** to the assembly (References > Add Reference), or the compiler cannot find the type."
+     },
+     "notes": "~6 min. Live first: remove the GradeLib reference from GradeApp but keep using GradeLib; build. It fails: the compiler cannot find the namespace or Grader. Ask why before showing this slide. A namespace is a logical group of names; an assembly is a physical file. One assembly can hold several namespaces (mscorlib.dll holds System, System.IO and more), and one namespace can span several assemblies. 1.6 Check yourself Q2: a console project with using System.Windows.Forms; fails because it has no reference to System.Windows.Forms.dll."
+    },
+    {
+     "type": "activity",
+     "title": "Q13: the Dharan college case",
+     "mode": "groups",
+     "minutes": 15,
+     "steps": [
+      "(a) Windows desktop program for the accounts office",
+      "(b) A database of student fees",
+      "(c) A website where students check results",
+      "Framework 4.x or modern .NET? Servers and PCs run Windows",
+      "Reuse the old VB.NET library; developers know only C#"
+     ],
+     "notes": "~15 min. Groups of four: one recommendation and one reason per part, then compare with the marking points. About 9 min in groups, 6 min to compare. Marking points (2 marks each): desktop, Windows Forms (or WPF) on .NET Framework, with reason; database, SQL Server with ADO.NET (System.Data.SqlClient); website, ASP.NET Web Forms or MVC on the Framework, or ASP.NET Core with justification; Framework 4.x (all Windows, needs Windows Forms and Web Forms, library targets the Framework), with ASP.NET Core as a later option; reuse, the library is MSIL with metadata, add a reference and a using line, VB.NET Integer and C# int are both System.Int32, check its public members follow the CLS. If time is short, set it as homework."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "C# calls VB.NET: MSIL + metadata, CTS types, one CLR",
+      "FCL = the whole library; BCL = its core",
+      "Namespace = logical group; assembly = physical file",
+      "To use a class: a **reference** and a `using` line",
+      "Same library calls in every .NET language"
+     ],
+     "notes": "~1 min. Key idea of 1.6: the class library gives every .NET language the same tested building blocks, organised into namespaces and stored in assemblies."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "What two things let you write `new Grader()` in C#?",
+      "Which namespace has the classes for files?"
+     ],
+     "answers": [
+      "A reference to the `GradeLib` assembly, and `using GradeLib;`",
+      "`System.IO`"
+     ],
+     "notes": "~4 min. Collect the slips. Set the assignment 'One library, two languages' (HostelLib) from the teacher guide. Unit 2 builds on CTS value and reference types."
+    }
+   ]
+  }
+ ]
+}
