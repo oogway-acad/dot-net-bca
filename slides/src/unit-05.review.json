@@ -1,0 +1,13 @@
+{
+  "score": 9,
+  "verdict": "PASS",
+  "issues": [
+    {"severity": "minor", "where": "Slides 164, 166 (S10 'Attack the form' tables)", "problem": "The Value column was set in the mono font, which has no Devanagari glyphs, so the value १८ rendered as tiny, barely visible fallback glyphs.", "fix": "Removed the column-wide mono and put backticks around each Latin value instead; the Devanagari cell is in the body font. A leading space is invisible in code font, so ' 18' became '18 with a space first'.", "fixed": true},
+    {"severity": "minor", "where": "Slide 166 (S10 results caption)", "problem": "The step-4 question and its answer (NumericUpDown, 16 to 60) were on the same slide, breaking the 'hook answer not on the same slide' rule.", "fix": "The caption now asks only the question; the answer moved to the speaker notes.", "fixed": true},
+    {"severity": "minor", "where": "Slide 42 (S3 key idea)", "problem": "The hook question 'Where do they go?' appeared on the slide that already shows its answer (a menu).", "fix": "Reworded the sub-line as a statement.", "fixed": true},
+    {"severity": "minor", "where": "Slide 72 (S4 warning 'CheckedChanged comes twice')", "problem": "The right-hand text ended with 'test this first:' but the code it pointed to is drawn above the text, not after it.", "fix": "The text now says 'test `Checked` first (code above)'.", "fixed": true},
+    {"severity": "minor", "where": "Slide 107 (S6 activity 'SDI or MDI?')", "problem": "The guide's task 'one reason each' was only in the speaker notes; students saw just three nouns.", "fix": "Title changed to 'SDI or MDI? One reason each'.", "fixed": true},
+    {"severity": "minor", "where": "Fill-in S2 item 2 vs slide 26", "problem": "The blank 'PasswordChar' was not on any Session 2 slide (it was only in the speaker notes and in the Session 3 starter answers).", "fix": "The TextBox row on slide 26 now reads 'Type text (`PasswordChar` hides it)'.", "fixed": true},
+    {"severity": "minor", "where": "Fill-in S10 item 1, 'one more value' blank", "problem": "This is an open question, but the teacher copy gave a single answer as if it were the only one.", "fix": "The teacher copy now reads 'e.g. the name 123 or the mobile 9000000000'.", "fixed": true}
+  ]
+}

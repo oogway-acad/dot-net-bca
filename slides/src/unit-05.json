@@ -1,0 +1,3108 @@
+{
+  "unit": 5,
+  "notes": "Unit 5: WinForms. Twelve 60-minute sessions. Sessions 2, 4, 8, 10 and 12 work best in the lab; the others need a projector with Visual Studio. The windows were compiled but not run [verify]: allow about an hour in the lab before class to run the checks in the teacher guide, especially RegisterForm and PatientForm.",
+  "map_notes": "Show the plan. Unit 4 gave classes, inheritance and override; now every window is a class derived from Form, and the program waits for events. Sessions 1-4 build forms and controls, 5-8 draw, time and reuse windows, 9-12 validate, explain events and handle exceptions, ending with the canteen billing program.",
+  "sessions": [
+    {
+      "title": "Forms and the message loop",
+      "topics": "5.1",
+      "objectives": [
+        "Build a first form in Visual Studio, step by step",
+        "Match the designer file to the steps you did",
+        "Explain the message loop and why a long handler freezes the window"
+      ],
+      "notes": "Session 1 of 12 (60 min). Projector with Visual Studio 2019/2022 and .NET Framework 4.8. Have an empty solution ready; you will build GreetForm live. The windows in the notes were compiled but not run [verify]: run GreetForm once before class.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "What does `int.TryParse(\"abc\", out n)` return, and does it throw an exception?",
+            "Class `B` derives from class `A`. What must `A` and `B` write so that `B` can replace the method `Show`?",
+            "What happens when an exception is thrown and no method on the call path catches it?"
+          ],
+          "answers": [
+            "It returns `false` and sets `n` to 0. It throws no exception.",
+            "`A` marks the method `virtual`, and `B` writes `override` with the same signature.",
+            "The exception is unhandled, and the program ends with an error."
+          ],
+          "notes": "~5 min. From memory, on paper; then compare with a neighbour and take answers. All three return in this unit: TryParse in validation (5.14), virtual/override in OnPaint and form inheritance (5.8, 5.12), unhandled exceptions in 5.16."
+        },
+        {
+          "type": "compare",
+          "title": "Why a console program cannot serve the clerk",
+          "tag": "The big picture",
+          "left": {
+            "heading": "Console program",
+            "points": [
+              "Asks one question after another",
+              "**The program** fixes the order",
+              "Save too early? It cannot cope"
+            ]
+          },
+          "right": {
+            "heading": "Window (WinForms)",
+            "points": [
+              "Shows boxes, buttons, menus",
+              "**The user** decides what is next",
+              "The program waits, then reacts"
+            ]
+          },
+          "notes": "~3 min. Tell the admission-desk story: the clerk types a name, picks a programme, ticks Hostel and presses Save, in any order, and may change her mind or press Save too early. Ask: how would a console program cope? (Badly: it asks in its own fixed order.) A window lets the user decide what happens next."
+        },
+        {
+          "type": "diagram",
+          "title": "Sixteen topics, one canteen program at the end",
+          "tag": "The big picture · Figure 5.1",
+          "mermaid": "mindmap\n  root((WinForms))\n    Foundation\n      5.1 Form, loop\n      5.15 Events\n      5.16 Exceptions\n    Controls\n      5.2 5.5 5.6 5.7\n      5.9 Timer\n    Commands\n      5.3 5.4 Menus\n    Windows\n      5.10 5.11 5.12\n    Going further\n      5.8 5.13 5.14",
+          "caption": "Figure 5.1 (shortened): the last section joins everything in a canteen billing window.",
+          "notes": "~2 min. The full map is Figure 5.1 in the notes; this is a shortened copy. Point at the five branches. Foundation first: today the form and the message loop."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.1 · Definitions",
+          "statement": "**WinForms** builds Windows desktop programs with a GUI (`System.Windows.Forms`). A **form** is a window: a class that inherits from `Form`. A **control** is an object on a form, such as a button.",
+          "sub": "An **event** says something happened (a click); an **event handler** is the method that runs. Such a program is **event-driven**.",
+          "notes": "~2 min. Students say the definitions back to a neighbour. Hook: open Calculator. It does nothing until you press a key. Who is it waiting for? (You: it waits for events.)"
+        },
+        {
+          "type": "algorithm",
+          "title": "Your first form in seven steps",
+          "tag": "5.1 · Your first form",
+          "steps": [
+            "**File > New > Project** (Ctrl+Shift+N): Windows Forms App (.NET Framework), C#",
+            "Name it `GreetApp`, choose .NET Framework 4.8, click **Create**",
+            "Rename `Form1.cs` to `GreetForm.cs`; answer **Yes**",
+            "**Toolbox** (Ctrl+Alt+X): drag two labels, a text box, a button",
+            "Set properties in the **Properties window** (F4)",
+            "Double-click the button: an empty `Click` handler appears",
+            "Press **Ctrl+F5**; F7 shows code, Shift+F7 the designer"
+          ],
+          "points": [
+            "Not the template without \".NET Framework\": that is modern .NET"
+          ],
+          "notes": "~6 min. Live build, all seven steps, students watching (they build in Session 2's lab). Step 1: stress the words '(.NET Framework)'. Step 3: answer Yes so the class is renamed too."
+        },
+        {
+          "type": "table",
+          "title": "The controls of GreetForm",
+          "tag": "5.1 · Properties table",
+          "headers": [
+            "Control",
+            "Name",
+            "Properties",
+            "Event"
+          ],
+          "rows": [
+            [
+              "Form",
+              "(form)",
+              "Text: Greeting; AcceptButton: btnGreet",
+              ""
+            ],
+            [
+              "Label",
+              "lblPrompt",
+              "Text: Your name:",
+              ""
+            ],
+            [
+              "TextBox",
+              "txtName",
+              "",
+              ""
+            ],
+            [
+              "Button",
+              "btnGreet",
+              "Text: Greet",
+              "Click"
+            ],
+            [
+              "Label",
+              "lblResult",
+              "Text: (empty)",
+              ""
+            ]
+          ],
+          "mono": [
+            1
+          ],
+          "highlight_rows": [
+            4
+          ],
+          "caption": "(Name) is the variable name in your code. Set it before creating handlers.",
+          "notes": "~2 min. Set each property live. AcceptButton makes Enter press Greet. Later listings all use this kind of table."
+        },
+        {
+          "type": "code",
+          "title": "The half that you write",
+          "tag": "5.1 · Listing 5.1",
+          "code": "public partial class GreetForm : Form\n{\n    public GreetForm()\n    {\n        InitializeComponent();      // creates the controls\n    }\n\n    private void btnGreet_Click(object sender, EventArgs e)\n    {\n        string name = txtName.Text.Trim();\n        if (name == \"\")\n            lblResult.Text = \"Please type your name.\";\n        else\n            lblResult.Text = \"Namaste, \" + name + \"!\";\n    }\n}",
+          "highlight": [
+            1,
+            5,
+            8
+          ],
+          "callouts": [
+            "`partial`: the other half is elsewhere",
+            "`InitializeComponent` builds the window",
+            "`sender`: who raised it; `e`: details"
+          ],
+          "notes": "~5 min. Type the handler live and run with Ctrl+F5. Type Sita, press Enter (AcceptButton): 'Namaste, Sita!'. Empty box: 'Please type your name.' Listing 5.1 also has using System; using System.Windows.Forms; and namespace GreetApp."
+        },
+        {
+          "type": "code",
+          "title": "The half that the designer writes",
+          "tag": "5.1 · Listing 5.2 (shortened)",
+          "code": "partial class GreetForm\n{\n    private System.Windows.Forms.Button btnGreet;\n\n    private void InitializeComponent()\n    {\n        this.btnGreet = new System.Windows.Forms.Button();\n        this.btnGreet.Location = new System.Drawing.Point(120, 40);\n        this.btnGreet.Text = \"Greet\";\n        this.btnGreet.Click +=\n            new System.EventHandler(this.btnGreet_Click);\n        this.AcceptButton = this.btnGreet;\n        this.Controls.Add(this.btnGreet);\n        this.Text = \"Greeting\";\n    }\n}",
+          "highlight": [
+            7,
+            10,
+            13
+          ],
+          "notes": "~5 min. Open GreetForm.Designer.cs (expand GreetForm.cs in Solution Explorer). Match each line to a step: new = step 4 (drag), Text = step 5, += = step 6 (double-click). Only the button's lines are shown; the file has the same lines for the other four controls. Key lines: new Button(): you never wrote it; += connects the event to your method; Controls.Add: without it, invisible; Location in pixels from top-left."
+        },
+        {
+          "type": "diagram",
+          "title": "Two files, one form class",
+          "tag": "5.1 · Figure 5.2",
+          "mermaid": "flowchart LR\n  D[\"Designer window\"] -- \"generates\" --> G[\"GreetForm.Designer.cs<br/>InitializeComponent\"]\n  Y[\"You\"] -- \"write\" --> F[\"GreetForm.cs<br/>constructor, handlers\"]\n  G --> C[\"One class GreetForm\"]\n  F --> C",
+          "caption": "A partial class is one class split over several files; the compiler joins them.",
+          "notes": "~2 min. Definition: a partial class is one class whose code is split over several files, each marked partial. InitializeComponent is written by the designer: it creates the controls, sets their properties and connects their events."
+        },
+        {
+          "type": "warning",
+          "title": "Do not tidy Designer.cs by hand",
+          "tag": "5.1 · Common mistake",
+          "wrong": {
+            "text": "\"`Designer.cs` is ordinary code, so I may tidy it by hand.\""
+          },
+          "right": {
+            "text": "The designer reads and rewrites it: your change can be lost, or the form fails to open. Use the **Properties window**; write your code in the constructor **after** `InitializeComponent()`."
+          },
+          "notes": "~3 min. Ask: you delete btnGreet_Click in the code window. Why does the compiler complain in Designer.cs? (Its += line still names the method. Remove the connection on the Events page, not by hand.)"
+        },
+        {
+          "type": "code",
+          "title": "Main starts the loop and waits",
+          "tag": "5.1 · Listing 5.3",
+          "code": "static class Program\n{\n    [STAThread]\n    static void Main()\n    {\n        Application.EnableVisualStyles();\n        Application.SetCompatibleTextRenderingDefault(false);\n        Application.Run(new GreetForm());   // show, then wait\n    }\n}",
+          "highlight": [
+            8
+          ],
+          "notes": "~3 min. STAThread is needed by the clipboard and file dialogs. EnableVisualStyles gives the current Windows look. Ask: what does Application.Run do all the time until the form closes? Let them guess; the next slide answers.",
+          "callouts": [
+            "Visual Studio writes `Program.cs`",
+            "`Application.Run` returns only when the form closes",
+            "Console: `Main` ends after its last line"
+          ]
+        },
+        {
+          "type": "diagram",
+          "title": "The message loop",
+          "tag": "5.1 · Figure 5.3",
+          "mermaid": "flowchart LR\n  U[\"User clicks\"] --> W[\"Windows\"]\n  W --> Q[\"Message queue\"]\n  Q --> L[\"Message loop<br/>(Application.Run)\"]\n  L --> H[\"Event handler runs\"]\n  H -- \"returns\" --> L\n  L -- \"form closed\" --> E[\"Run returns,<br/>Main ends\"]",
+          "caption": "The loop takes the next message only after your handler returns. Keep handlers short.",
+          "notes": "~4 min. Draw it on the board. A message is a small record of a key press, mouse action or paint request; messages wait in the message queue; the message loop passes each to the right window, which raises the event. The UI thread runs this loop. Demo: put Thread.Sleep(10000) in btnGreet_Click, click, try to drag the window: 'Not Responding'. Analogy: one waiter serves the whole restaurant; while he cooks, nobody is served."
+        },
+        {
+          "type": "table",
+          "title": "Console or WinForms?",
+          "tag": "5.1 · Comparison",
+          "headers": [
+            "Criterion",
+            "Console application",
+            "WinForms application"
+          ],
+          "rows": [
+            [
+              "Who decides the order",
+              "The program",
+              "The user"
+            ],
+            [
+              "Structure",
+              "Statements from top to bottom",
+              "Many handlers, called by events"
+            ],
+            [
+              "Main",
+              "Contains the work",
+              "Starts the message loop"
+            ],
+            [
+              "Program ends",
+              "When Main ends",
+              "When the main form closes"
+            ]
+          ],
+          "notes": "~3 min. A favourite 2-mark question (Q1). Students cover the right column and say it from the left."
+        },
+        {
+          "type": "question",
+          "tag": "5.1 · ConcepTest 1",
+          "question": "A click handler runs `lblInfo.Text = \"Working...\"; Thread.Sleep(5000); lblInfo.Text = \"Done\";`. What does the user see?",
+          "options": [
+            "\"Working...\" for 5 seconds, then \"Done\"",
+            "The old text for 5 seconds, then \"Done\"",
+            "\"Done\" at once",
+            "An error"
+          ],
+          "answer": "B",
+          "explain": "The paint message waits in the queue until the handler returns; by then the text is already \"Done\".",
+          "notes": "~10 min. Vote silently (fingers), pairs discuss for 2 minutes, re-vote, then explain. Beliefs behind wrong answers: A, a new Text is painted at once; C, Sleep runs beside the handler; D, a blocked window is an exception."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "A form is a class derived from `Form`, split into two **partial** files",
+            "The designer writes `InitializeComponent`; do not edit it by hand",
+            "`Application.Run` starts the **message loop** on the UI thread",
+            "The loop waits for your handler: keep handlers **short**"
+          ],
+          "notes": "~2 min. Read the four points; students tick them on the fill-in sheet."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "What does `Application.Run` start?",
+            "Which file must you not edit by hand?"
+          ],
+          "answers": [
+            "The message loop.",
+            "The `.Designer.cs` file."
+          ],
+          "notes": "~3 min. On a slip of paper, handed in at the door."
+        }
+      ]
+    },
+    {
+      "title": "Basic controls and containers",
+      "topics": "5.2, 5.5",
+      "objectives": [
+        "Name the common properties every control inherits",
+        "Choose the control that makes wrong input impossible",
+        "Group controls with GroupBox and Panel"
+      ],
+      "notes": "Session 2 of 12 (60 min), in the lab. Students build the mess bill and AddressForm themselves.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "A student deletes the line `InitializeComponent();`. The project still compiles. What appears when it runs, and why?",
+            "You delete the method `btnGreet_Click` in the code window. Why does the compiler report an error in `GreetForm.Designer.cs`?",
+            "A handler contains a loop that runs for 20 seconds. The user clicks **Exit** after 5 seconds. When does the program react, and why?"
+          ],
+          "answers": [
+            "An empty window: `InitializeComponent` creates the controls and sets the title. The method still exists, so the compiler has nothing to complain about.",
+            "The designer file still connects the event to `btnGreet_Click`, which no longer exists. Remove the connection on the Events page.",
+            "After about 20 seconds. The click waits in the message queue until the first handler returns."
+          ],
+          "notes": "~5 min. 5.1 'Check yourself' Q1-Q3. Paper, then pairs, then take answers."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.2 · Definition",
+          "statement": "All controls inherit from the class **`Control`**: common **properties** (`Text`), methods (`Focus`) and events (`Click`).",
+          "sub": "A control **has the focus** when it receives what the user types.",
+          "notes": "~2 min. Hook: a mess manager needs a number of days, a meal plan and a total. Which control suits each? The right choice prevents errors: nobody can type 'abc' into a drop-down list."
+        },
+        {
+          "type": "diagram",
+          "title": "Part of the control class hierarchy",
+          "tag": "5.2 · Figure 5.4",
+          "mermaid": "flowchart TB\n  C[\"Control\"] --> L[\"Label\"]\n  C --> BB[\"ButtonBase\"]\n  BB --> B[\"Button\"]\n  BB --> CB[\"CheckBox\"]\n  BB --> RB[\"RadioButton\"]\n  C --> TB[\"TextBoxBase\"] --> T[\"TextBox\"]\n  C --> LC[\"ListControl\"]\n  LC --> LB[\"ListBox\"]\n  LC --> CO[\"ComboBox\"]\n  C --> SC[\"ScrollableControl\"]\n  SC --> P[\"Panel\"]\n  SC --> CC[\"ContainerControl\"] --> F[\"Form\"]",
+          "caption": "Inheritance (Unit 4) at work: a Form is a control too, so one method can handle any control.",
+          "notes": "~3 min. Ask: is a Form a Control? (Yes: follow the arrows.) Because every control is a Control, a method with a Control parameter accepts any of them; we use this with ClearBoxes later today."
+        },
+        {
+          "type": "table",
+          "title": "Properties every control has",
+          "tag": "5.2 · Common properties",
+          "headers": [
+            "Property",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "Name",
+              "Variable name in code"
+            ],
+            [
+              "Text",
+              "Caption or content"
+            ],
+            [
+              "Enabled, Visible",
+              "Can it be used? Is it shown?"
+            ],
+            [
+              "TabIndex",
+              "Order of the Tab key"
+            ],
+            [
+              "Location, Size",
+              "Position and size in pixels"
+            ],
+            [
+              "Font, ForeColor, BackColor",
+              "Appearance"
+            ],
+            [
+              "Anchor, Dock",
+              "How it follows a resized container"
+            ]
+          ],
+          "mono": [
+            0
+          ],
+          "notes": "~3 min. Click a button in the designer and find each property in the Properties window (F4)."
+        },
+        {
+          "type": "table",
+          "title": "The controls you will use most",
+          "tag": "5.2 · Choosing a control",
+          "headers": [
+            "Control (prefix)",
+            "Use",
+            "Main event"
+          ],
+          "rows": [
+            [
+              "Label (lbl)",
+              "Show text",
+              "(rarely used)"
+            ],
+            [
+              "TextBox (txt)",
+              "Type text (`PasswordChar` hides it)",
+              "TextChanged"
+            ],
+            [
+              "Button (btn)",
+              "Start an action",
+              "Click"
+            ],
+            [
+              "CheckBox (chk)",
+              "Yes or no",
+              "CheckedChanged"
+            ],
+            [
+              "RadioButton (rad)",
+              "One choice of few",
+              "CheckedChanged"
+            ],
+            [
+              "ListBox (lst)",
+              "Choose from a visible list",
+              "SelectedIndexChanged"
+            ],
+            [
+              "ComboBox (cbo)",
+              "Choose from a drop-down list",
+              "SelectedIndexChanged"
+            ],
+            [
+              "NumericUpDown (nud)",
+              "Number in a range",
+              "ValueChanged"
+            ],
+            [
+              "DateTimePicker (dtp)",
+              "Date or time",
+              "ValueChanged"
+            ]
+          ],
+          "caption": "Also PictureBox (pic) for an image and ProgressBar (prg). The prefix shows the type: txtAge is a text box.",
+          "notes": "~3 min. Quick quiz from the table: a date of birth? (DateTimePicker.) A number of days from 1 to 31? (NumericUpDown.) Key properties are in the notes' table: TextBox has Multiline, MaxLength, ReadOnly, PasswordChar; ComboBox has DropDownStyle."
+        },
+        {
+          "type": "warning",
+          "title": "Text is not the name",
+          "tag": "5.2 · Common mistake",
+          "wrong": {
+            "text": "\"I should set `Text` to change a control's name.\""
+          },
+          "right": {
+            "text": "`Text` is what the **user** reads; `(Name)` is what your **code** uses. Set the name **before** creating handlers, or the handler keeps the old name."
+          },
+          "notes": "~1 min. A new button shows button1 in both, which causes the confusion."
+        },
+        {
+          "type": "code",
+          "title": "Mess bill: the calculation in its own class",
+          "tag": "5.2 · Listing 5.4",
+          "code": "public static class MessBill\n{\n    public static int Total(int days, string plan)\n    {\n        int rate = plan == \"Veg\" ? 220 : 280;\n        return days * rate;\n    }\n}",
+          "highlight": [
+            5
+          ],
+          "notes": "~3 min. By hand: 26 × 280 = 7280; 30 × 220 = 6600 (both results were run). A class file: Project > Add Class, paste the code.",
+          "callouts": [
+            "Veg Rs. 220 a day, non-veg Rs. 280",
+            "`Total(26, \"Non-veg\")` → **7280**",
+            "`Total(30, \"Veg\")` → **6600**",
+            "Away from the form: testable, reusable"
+          ]
+        },
+        {
+          "type": "table",
+          "title": "The mess bill form",
+          "tag": "5.2 · Controls for MessForm",
+          "headers": [
+            "Control",
+            "Name",
+            "Properties",
+            "Event"
+          ],
+          "rows": [
+            [
+              "Form",
+              "(form)",
+              "Text: Mess bill",
+              ""
+            ],
+            [
+              "NumericUpDown",
+              "nudDays",
+              "Minimum: 1; Maximum: 31",
+              ""
+            ],
+            [
+              "ComboBox",
+              "cboPlan",
+              "DropDownStyle: DropDownList; Items: Veg, Non-veg",
+              ""
+            ],
+            [
+              "Button",
+              "btnTotal",
+              "Text: Show total",
+              "Click"
+            ],
+            [
+              "Label",
+              "lblTotal",
+              "Text: Rs. 0",
+              ""
+            ]
+          ],
+          "mono": [
+            1
+          ],
+          "highlight_rows": [
+            2,
+            3
+          ],
+          "caption": "NumericUpDown accepts only 1 to 31; DropDownList lets the user pick but not type.",
+          "notes": "~2 min. The highlighted rows are the point of 5.2: no TryParse is needed, and the plan is always known."
+        },
+        {
+          "type": "code",
+          "title": "The handler only reads, calls and shows",
+          "tag": "5.2 · Listing 5.5",
+          "code": "public partial class MessForm : Form\n{\n    public MessForm()\n    {\n        InitializeComponent();\n        cboPlan.SelectedIndex = 0;\n    }\n\n    private void btnTotal_Click(object sender, EventArgs e)\n    {\n        int days = (int)nudDays.Value;  // Value is a decimal\n        lblTotal.Text = \"Rs. \" + MessBill.Total(days, cboPlan.Text);\n    }\n}",
+          "highlight": [
+            6,
+            11
+          ],
+          "notes": "~3 min. Expected window: Days 26, Plan Non-veg, Rs. 7280 [verify on a lab PC]. Key lines: Without line 6: SelectedIndex is -1; Value is decimal: cast to int."
+        },
+        {
+          "type": "activity",
+          "title": "Lab: build the mess bill",
+          "mode": "individual",
+          "minutes": 10,
+          "steps": [
+            "New project `MessApp`; rename the form to `MessForm`",
+            "Add class file `MessBill.cs` (Listing 5.4)",
+            "Place and name the controls from the table",
+            "Write the constructor line and `btnTotal_Click`",
+            "Test: 26 days, Non-veg → Rs. 7280; 30, Veg → Rs. 6600"
+          ],
+          "notes": "~10 min. Walk round. Typical faults: handler made before renaming the button (it keeps button1_Click); forgot DropDownList; cboPlan.SelectedIndex = 0 missing, so the first click uses an empty plan and charges 280."
+        },
+        {
+          "type": "compare",
+          "title": "Anchor or Dock?",
+          "tag": "5.2 · Anchor and Dock",
+          "left": {
+            "heading": "Anchor",
+            "points": [
+              "Fixed distance to the chosen **edges**",
+              "Default: `Top, Left`",
+              "`Top, Left, Right`: grows wider with the form"
+            ]
+          },
+          "right": {
+            "heading": "Dock",
+            "points": [
+              "Glued to a whole **edge**",
+              "`Fill`: all the space that is left",
+              "Toolbar at the top, text box `Fill` below"
+            ]
+          },
+          "notes": "~5 min. Live: anchor the label Top, Left, Right and resize the form; then dock a text box Fill. Ask: a text box must fill the whole form below a toolbar at every size: Anchor or Dock? (Dock = Fill.)"
+        },
+        {
+          "type": "table",
+          "title": "GroupBox or Panel?",
+          "tag": "5.5 · Containers",
+          "headers": [
+            "Criterion",
+            "GroupBox",
+            "Panel"
+          ],
+          "rows": [
+            [
+              "Caption (Text shown)",
+              "Yes",
+              "No"
+            ],
+            [
+              "Border",
+              "Always a thin frame",
+              "BorderStyle: None, FixedSingle, Fixed3D"
+            ],
+            [
+              "Scroll bars",
+              "No",
+              "Yes, with AutoScroll = true"
+            ],
+            [
+              "Typical use",
+              "Named group, radio buttons",
+              "Docked area, long form"
+            ]
+          ],
+          "lead": "A **container** holds **child controls** in its `Controls` collection.",
+          "notes": "~3 min. Hook: an admission form with forty boxes. Which address is permanent and which temporary? Paper forms use borders and headings; so do windows."
+        },
+        {
+          "type": "concept",
+          "title": "Why use a container?",
+          "tag": "5.5 · Containers",
+          "points": [
+            "**Act together:** hide, move, disable all at once",
+            "**Relative positions:** `Location` counts from the container",
+            "**Separate radio-button groups** (5.7)",
+            "Place the container first, then drag controls **into** it"
+          ],
+          "notes": "~2 min. In AddressForm, the district and ward boxes have grpTemporary as parent. Test: move the container; its children must move with it."
+        },
+        {
+          "type": "code",
+          "title": "One line disables the whole group",
+          "tag": "5.5 · Listing 5.8",
+          "code": "private void chkSame_CheckedChanged(object sender, EventArgs e)\n{\n    grpTemporary.Enabled = !chkSame.Checked;\n    if (chkSame.Checked)\n        ClearBoxes(grpTemporary);\n}\n\nprivate static void ClearBoxes(Control container)\n{\n    foreach (Control c in container.Controls)\n    {\n        if (c is TextBox)\n            c.Text = \"\";\n    }\n}",
+          "highlight": [
+            3,
+            8,
+            12
+          ],
+          "callouts": [
+            "Children follow `Enabled`",
+            "Takes any `Control`: group, panel, form",
+            "`c is TextBox` skips the labels"
+          ],
+          "notes": "~4 min. If both addresses are the same, the second group is not needed. Controls: grpPermanent, chkSame (CheckedChanged), grpTemporary; each group also holds text boxes for district and ward."
+        },
+        {
+          "type": "activity",
+          "title": "Lab: AddressForm",
+          "mode": "individual",
+          "minutes": 4,
+          "steps": [
+            "Two group boxes, a check box between them",
+            "District and ward text boxes **inside** each group",
+            "Write the handler of Listing 5.8",
+            "Tick the box: is the temporary group grey and empty?"
+          ],
+          "notes": "~4 min. Then move grpTemporary in the designer: its boxes must move with it. If one does not, it is not inside (next slide)."
+        },
+        {
+          "type": "warning",
+          "title": "On top is not inside",
+          "tag": "5.5 · Common mistake",
+          "wrong": {
+            "text": "\"A control that lies on top of a group box is inside it.\""
+          },
+          "right": {
+            "text": "If you drew it on the form and moved it with the arrow keys, its parent is still the **form**. Drag it **with the mouse** into the group box."
+          },
+          "notes": "~2 min. Exam link: a form with 60 questions is taller than the screen. Which container and property? (Panel with AutoScroll = true.)"
+        },
+        {
+          "type": "summary",
+          "points": [
+            "Every control inherits from `Control`: `Name`, `Text`, `Enabled`, `Anchor`, `Dock`",
+            "Choose controls that make wrong input impossible",
+            "Keep calculations in a separate class",
+            "Containers make many controls act as one"
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "Which property stops typing in a `ComboBox`?",
+            "Which container can scroll?"
+          ],
+          "answers": [
+            "`DropDownStyle = DropDownList`.",
+            "`Panel`, with `AutoScroll`."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    },
+    {
+      "title": "Menus and toolbars",
+      "topics": "5.3, 5.4",
+      "objectives": [
+        "Use the menu words: menu bar, context menu, access key, shortcut key",
+        "Name the old .NET 1.x menu classes and their replacements",
+        "Build a MenuStrip and ToolStrip that share one handler"
+      ],
+      "notes": "Session 3 of 12 (60 min). Projector with Visual Studio. Have NoticeForm and EditorForm ready to run.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "Which control would you use for (a) a date of birth, (b) one of 77 districts, (c) a password? Name one property you would set for each of (b) and (c).",
+            "A text box must fill the whole form below a toolbar at every window size. Would you use `Anchor` or `Dock`?",
+            "What is wrong when `cboPlan.SelectedIndex` is `-1`?"
+          ],
+          "answers": [
+            "(a) `DateTimePicker`. (b) `ComboBox` with `DropDownStyle = DropDownList`. (c) `TextBox` with `PasswordChar = *`.",
+            "`Dock`, with the value `Fill`.",
+            "No item is selected; code that uses the selection (for example as an index) fails. Select a first item or test for -1."
+          ],
+          "notes": "~5 min. 5.2 'Check yourself' Q1-Q3."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.3 · Definitions",
+          "statement": "A **menu** is a list of commands that opens on request. The **menu bar** holds the main menus. A **context menu** opens at the pointer on a **right-click**.",
+          "sub": "Twenty commands as twenty buttons would fill the window: a menu shows them only on request.",
+          "notes": "~2 min. The context menu (or shortcut menu) offers commands for the thing under the pointer."
+        },
+        {
+          "type": "compare",
+          "title": "Access key or shortcut key?",
+          "tag": "5.3 · Keys",
+          "left": {
+            "heading": "Access key",
+            "points": [
+              "The underlined letter, with **Alt**",
+              "Write `&` before it in `Text`",
+              "`&File` gives Alt+F",
+              "Opens the menu, then press a letter"
+            ]
+          },
+          "right": {
+            "heading": "Shortcut key",
+            "points": [
+              "For example **Ctrl+S**",
+              "Set the item's `ShortcutKeys`",
+              "Runs the command at once",
+              "The menu stays closed"
+            ]
+          },
+          "notes": "~3 min. A common 2-mark question (Q3): give the difference with an example. To show a real & in a caption, write &&."
+        },
+        {
+          "type": "table",
+          "title": "Old and new menu classes",
+          "tag": "5.3 · A common exam point",
+          "headers": [
+            ".NET 1.x class",
+            "Replacement since 2.0",
+            "Purpose"
+          ],
+          "rows": [
+            [
+              "MainMenu",
+              "MenuStrip",
+              "Menu bar"
+            ],
+            [
+              "MenuItem",
+              "ToolStripMenuItem",
+              "One command"
+            ],
+            [
+              "ContextMenu",
+              "ContextMenuStrip",
+              "Right-click menu"
+            ],
+            [
+              "ToolBar",
+              "ToolStrip",
+              "Row of small buttons"
+            ],
+            [
+              "StatusBar",
+              "StatusStrip",
+              "Line at the bottom"
+            ]
+          ],
+          "mono": [
+            0,
+            1
+          ],
+          "caption": "Old classes still exist in 4.8 for old programs, but are not in the Toolbox. Use the new ones.",
+          "notes": "~5 min. Version 2.0 (2005) brought the classes whose names end in Strip. Older books and some exam questions use the old names. The new ones add images, better drawing, and text boxes or drop-down lists inside the bar. Students cover the middle column and recall it."
+        },
+        {
+          "type": "algorithm",
+          "title": "Making a context menu",
+          "tag": "5.3 · In the designer",
+          "steps": [
+            "Drag a **ContextMenuStrip**: it lands in the component tray",
+            "Click it; type the items at \"Type Here\"",
+            "Double-click each item to create its `Click` handler",
+            "Select the owner control; set its **ContextMenuStrip** property"
+          ],
+          "points": [
+            "Without step 4, a right-click does nothing"
+          ],
+          "notes": "~3 min. The component tray is the grey area below the form; the menu sits there because it has no fixed place on the form."
+        },
+        {
+          "type": "code",
+          "title": "A notice with a right-click menu",
+          "tag": "5.3 · Listing 5.6 (constructor)",
+          "code": "public NoticeForm()\n{\n    Text = \"Notice\";\n    lblNotice.Text = \"Exam form: last date Friday\";\n    lblNotice.Dock = DockStyle.Fill;\n\n    copyItem = menu.Items.Add(\"&Copy\", null, Copy_Click);\n    menu.Items.Add(new ToolStripSeparator());\n    menu.Items.Add(\"&Larger text\", null, Larger_Click);\n    menu.Items.Add(\"C&lear\", null, Clear_Click);\n    menu.Opening += Menu_Opening;\n\n    lblNotice.ContextMenuStrip = menu;\n    Controls.Add(lblNotice);\n}",
+          "highlight": [
+            7,
+            11,
+            13
+          ],
+          "callouts": [
+            "Text, image (`null`), handler",
+            "`Opening`: just before it appears",
+            "Step 4 in code"
+          ],
+          "notes": "~5 min. NoticeForm is a class file: it does in code what the designer does, so every object is visible. Fields: Label lblNotice, ContextMenuStrip menu, ToolStripItem copyItem. Demo: comment out line 13 and right-click: nothing happens. That is the mistake we 'forget' on purpose."
+        },
+        {
+          "type": "code",
+          "title": "Grey out what cannot work",
+          "tag": "5.3 · Listing 5.6 (handlers)",
+          "code": "private void Menu_Opening(object sender,\n                          System.ComponentModel.CancelEventArgs e)\n{\n    copyItem.Enabled = lblNotice.Text != \"\";   // nothing: grey\n}\n\nprivate void Copy_Click(object sender, EventArgs e)\n{\n    Clipboard.SetText(lblNotice.Text);\n}\n\nprivate void Clear_Click(object sender, EventArgs e)\n{\n    lblNotice.Text = \"\";\n}",
+          "highlight": [
+            4,
+            9
+          ],
+          "notes": "~3 min. Demo: right-click, Clear, right-click again: Copy is grey [verify]. Larger_Click makes the font 2 points larger. Key lines: Runs every time the menu opens; SetText(\"\") would throw: grey prevents it."
+        },
+        {
+          "type": "warning",
+          "title": "The menu must be attached",
+          "tag": "5.3 · Common mistake",
+          "wrong": {
+            "text": "\"Adding a `ContextMenuStrip` to the form is enough.\""
+          },
+          "right": {
+            "text": "It belongs to nothing until a control's **`ContextMenuStrip`** property points to it. One menu can serve several controls; **`SourceControl`** tells which was right-clicked."
+          },
+          "notes": "~2 min. It looks finished in the designer, which is why students believe it."
+        },
+        {
+          "type": "activity",
+          "title": "Check yourself (5.3)",
+          "mode": "pairs",
+          "minutes": 7,
+          "steps": [
+            "A book says: \"Set the form's `Menu` property to a `MainMenu` object.\" Which class would you use today?",
+            "A command exists only in a context menu. Why is this bad for some users?",
+            "Why does Listing 5.6 check the text in `Opening` and not in the constructor?"
+          ],
+          "notes": "~7 min. Answers: 1. MenuStrip; MainMenu is the older .NET 1.x class. 2. The menu is invisible until the right-click, so a new user may never find it, and it is harder to reach without a mouse; put each command in the main menu as well. 3. The text changes while the program runs; the constructor runs once, Opening comes each time just before the menu appears."
+        },
+        {
+          "type": "diagram",
+          "title": "Objects inside a MenuStrip",
+          "tag": "5.4 · Figure 5.5",
+          "mermaid": "flowchart TB\n  M[\"MenuStrip\"] --> F[\"ToolStripMenuItem: File\"]\n  M --> V[\"ToolStripMenuItem: View\"]\n  F --> N[\"New (Ctrl+N)\"]\n  F --> S[\"ToolStripSeparator\"]\n  F --> X[\"Exit\"]\n  V --> W[\"Word wrap (checked)\"]",
+          "caption": "Each item may hold further items in DropDownItems. A ToolStrip is a toolbar; a StatusStrip the line at the bottom.",
+          "notes": "~3 min. Hook: in Notepad you save with File > Save or Ctrl+S; many programs add a toolbar button. Must you write the save code three times? (No: one handler.)"
+        },
+        {
+          "type": "algorithm",
+          "title": "Building them in the designer",
+          "tag": "5.4 · Steps",
+          "steps": [
+            "Drag a **MenuStrip**: it docks at the top",
+            "Type `&File`, then `&New` below; a single `-` is a separator",
+            "Select an item; set **ShortcutKeys**, for example Ctrl+N",
+            "Drag a **ToolStrip**; add buttons; set `Image` and `ToolTipText`",
+            "Or: corner arrow > **Insert Standard Items** (handlers still yours)"
+          ],
+          "points": [
+            "`Checked`, `CheckOnClick`: tick mark for on/off",
+            "`Enabled = false`: grey"
+          ],
+          "notes": "~4 min. Build it live while students watch; they repeat it in the Session 12 canteen lab."
+        },
+        {
+          "type": "code",
+          "title": "One handler for menu, key and toolbar",
+          "tag": "5.4 · Listing 5.7 (excerpt)",
+          "code": "ToolStripMenuItem newItem =\n    new ToolStripMenuItem(\"&New\", null, New_Click);\nnewItem.ShortcutKeys = Keys.Control | Keys.N;\nToolStripMenuItem fileMenu = new ToolStripMenuItem(\"&File\");\nfileMenu.DropDownItems.Add(newItem);\nfileMenu.DropDownItems.Add(new ToolStripSeparator());\nfileMenu.DropDownItems.Add(\"E&xit\", null, Exit_Click);\n\nToolStrip tools = new ToolStrip();\ntools.Items.Add(\"New\", null, New_Click);   // same handler\n\nControls.Add(txtNote);      // Fill first, edges after it\nControls.Add(tools);\nControls.Add(menu);\nControls.Add(status);\nMainMenuStrip = menu;",
+          "highlight": [
+            3,
+            10,
+            12
+          ],
+          "callouts": [
+            "`|` joins two keys",
+            "`New_Click` exists once",
+            "Docked: placed from the last added"
+          ],
+          "notes": "~5 min. EditorForm, a class file. New_Click is txtNote.Clear(). The text box has Dock = Fill, so it is added first and gets the space left after the menu, toolbar and status line. The View menu's Word wrap item uses CheckOnClick; a ToolStripStatusLabel shows the character count from TextChanged. Run: type a line, press Ctrl+N."
+        },
+        {
+          "type": "table",
+          "title": "Three strips compared",
+          "tag": "5.4 · Comparison",
+          "headers": [
+            "Criterion",
+            "MenuStrip",
+            "ToolStrip",
+            "ContextMenuStrip"
+          ],
+          "rows": [
+            [
+              "Place",
+              "Top of the form",
+              "Below the menu",
+              "At the mouse pointer"
+            ],
+            [
+              "Holds",
+              "All commands",
+              "Most frequent commands",
+              "Commands for one object"
+            ],
+            [
+              "Opens by",
+              "Click or Alt+letter",
+              "Always visible",
+              "Right-click"
+            ]
+          ],
+          "caption": "Every command in the menu, the frequent ones also on the toolbar, all on one handler.",
+          "notes": "~3 min. Misconception: '& in &File is only decoration'. Students delete it as a typing error, but it creates Alt+F, which people who cannot use a mouse depend on."
+        },
+        {
+          "type": "activity",
+          "title": "Check yourself (5.4)",
+          "mode": "pairs",
+          "minutes": 5,
+          "steps": [
+            "What is the difference between writing `&New` and setting `ShortcutKeys` to Ctrl+N?",
+            "In your editor the first line of text is hidden under the toolbar. What is the likely cause?"
+          ],
+          "notes": "~5 min. 5.4 Q1 and Q3. 1. &New is an access key: Alt+F opens File, then N; ShortcutKeys runs the command at once with the menu closed. 3. Wrong order: the Fill text box must be added first (or in the designer, right-click > Bring to Front) so the docked bars get their space before it."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "Menu bar, context menu (right-click), toolbar, status line",
+            "`MenuStrip`, `ToolStrip`, `ContextMenuStrip` replace `MainMenu`, `ToolBar`, `ContextMenu`",
+            "Attach a context menu with the `ContextMenuStrip` property",
+            "`&File` = access key Alt+F; `ShortcutKeys` = Ctrl+N",
+            "One handler serves menu, key and toolbar"
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "What replaced `MainMenu`?",
+            "How do you make the access key Alt+F?"
+          ],
+          "answers": [
+            "`MenuStrip`.",
+            "`&File`."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    },
+    {
+      "title": "Lists, radio buttons, check boxes",
+      "topics": "5.6, 5.7",
+      "objectives": [
+        "Use the members of a ListBox and remove selected items safely",
+        "Group radio buttons with containers",
+        "Write one handler for several choices"
+      ],
+      "notes": "Session 4 of 12 (60 min), in the lab. ElectiveForm on the projector; students build AdmissionForm.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "What is the difference between writing `&New` and setting `ShortcutKeys` to Ctrl+N?",
+            "A form with 60 questions is taller than the screen. Which container and property solve this?",
+            "`ClearBoxes` is called for a group box that holds a panel with text boxes. Are those text boxes cleared? Explain."
+          ],
+          "answers": [
+            "`&New` is an access key: Alt+F, then N, with the menu open. `ShortcutKeys` runs the command at once, menu closed.",
+            "A `Panel` with `AutoScroll = true`. A `GroupBox` cannot scroll.",
+            "No. `container.Controls` holds only the direct children; the text boxes are children of the panel."
+          ],
+          "notes": "~5 min. Access key or shortcut key, then 5.5 'Check yourself' Q1 and Q2."
+        },
+        {
+          "type": "table",
+          "title": "A ListBox holds objects",
+          "tag": "5.6 · Members",
+          "headers": [
+            "Member",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "Items.Add(x), Items.Insert(i, x)",
+              "Add at the end, or at position i"
+            ],
+            [
+              "Items.Remove(x), Items.RemoveAt(i), Items.Clear()",
+              "Remove one item or all"
+            ],
+            [
+              "Items.Count, Items.Contains(x)",
+              "Number of items; is it there?"
+            ],
+            [
+              "SelectedIndex",
+              "Position from 0; **-1** if none"
+            ],
+            [
+              "SelectedItem, SelectedItems",
+              "The selected object; all of them"
+            ],
+            [
+              "SelectionMode",
+              "One, MultiSimple, MultiExtended, None"
+            ],
+            [
+              "Sorted",
+              "Keeps the items in alphabetical order"
+            ]
+          ],
+          "mono": [
+            0
+          ],
+          "highlight_rows": [
+            4
+          ],
+          "lead": "It shows `ToString()` of each object in `Items`.",
+          "notes": "~3 min. Hook: eighth-semester students choose electives; they must see all subjects, move some to 'chosen' and change their minds. Fixed items can be typed in the Items property, one per line. MultiExtended works with Ctrl and Shift. Useful events: SelectedIndexChanged, DoubleClick."
+        },
+        {
+          "type": "code",
+          "title": "Moving the chosen electives",
+          "tag": "5.6 · Listing 5.9 (excerpt)",
+          "code": "private void btnAdd_Click(object sender, EventArgs e)\n{\n    if (lstAll.SelectedItems.Count == 0)\n    { lblInfo.Text = \"Select a subject first.\"; return; }\n    if (lstChosen.Items.Count + lstAll.SelectedItems.Count > 3)\n    { lblInfo.Text = \"Only 3 electives are allowed.\"; return; }\n    // from the last to the first: removing does not shift\n    // what is still to come\n    for (int i = lstAll.SelectedIndices.Count - 1; i >= 0; i--)\n    {\n        int index = lstAll.SelectedIndices[i];\n        lstChosen.Items.Add(lstAll.Items[index]);\n        lstAll.Items.RemoveAt(index);\n    }\n    lblInfo.Text = lstChosen.Items.Count + \" of 3 chosen\";\n}",
+          "highlight": [
+            9,
+            13
+          ],
+          "callouts": [
+            "Loop runs **backwards**",
+            "Removing shifts later items up"
+          ],
+          "notes": "~4 min. lstAll has Items AI, Cloud, GIS, Mobile and SelectionMode MultiExtended; lstChosen has a DoubleClick handler that moves an item back. The braces are folded onto one line here to fit; the notes' listing has them on separate lines."
+        },
+        {
+          "type": "table",
+          "title": "Trace: Cloud and Mobile selected",
+          "tag": "5.6 · Tracing the loop",
+          "headers": [
+            "i",
+            "index",
+            "Moved",
+            "lstAll after",
+            "lstChosen after"
+          ],
+          "rows": [
+            [
+              "start",
+              "SelectedIndices = {1, 3}",
+              "",
+              "AI, Cloud, GIS, Mobile",
+              "(empty)"
+            ],
+            [
+              "1",
+              "3",
+              "Mobile",
+              "AI, Cloud, GIS",
+              "Mobile"
+            ],
+            [
+              "0",
+              "1",
+              "Cloud",
+              "AI, GIS",
+              "Mobile, Cloud"
+            ]
+          ],
+          "reveal": true,
+          "mono": [
+            0,
+            1
+          ],
+          "caption": "Cloud is still at index 1 when its turn comes, because only later items moved.",
+          "notes": "~4 min (about 1 min per row). Before each row ask: which index, which subject, what is left? Result window: 'Mobile, Cloud' and '2 of 3 chosen'. Mobile was added first."
+        },
+        {
+          "type": "warning",
+          "title": "Do not remove inside foreach",
+          "tag": "5.6 · Common mistake",
+          "wrong": {
+            "code": "foreach (object o in lstAll.SelectedItems)\n    lstAll.Items.Remove(o);"
+          },
+          "right": {
+            "text": "The loop walks a collection that the body changes: .NET throws **`InvalidOperationException`**. Use a `for` loop from the **last** index to the first."
+          },
+          "notes": "~2 min. It reads like English, which is why students write it."
+        },
+        {
+          "type": "question",
+          "tag": "5.6 · ConcepTest 2",
+          "question": "A list holds A, B, C, D; B and C are selected. A loop runs *forwards*, `i = 0, 1, 2 …`, and calls `RemoveAt(i)` if item `i` is selected. What stays?",
+          "options": [
+            "A, D",
+            "A, C, D",
+            "A, B, D",
+            "Nothing: an exception"
+          ],
+          "answer": "B",
+          "explain": "When B goes, C moves to index 1, but `i` is already 2, so C is skipped.",
+          "notes": "~8 min. Vote, pairs, re-vote. Beliefs: A, positions do not move; C, the first selected item is skipped; D, confuses for with foreach. (Checked by running the logic as console code.)"
+        },
+        {
+          "type": "activity",
+          "title": "Your turn: move an item up",
+          "mode": "pairs",
+          "minutes": 10,
+          "task": "Add `btnUp` to move the selected item of `lstChosen` one line up. Do nothing when no item, or the first item, is selected.",
+          "code": "int i = lstChosen.SelectedIndex;\nif (i <= 0) return;\n...",
+          "notes": "~10 min. Model answer: object item = lstChosen.Items[i]; lstChosen.Items.RemoveAt(i); lstChosen.Items.Insert(i - 1, item); lstChosen.SelectedIndex = i - 1; (keep it selected). i <= 0 covers -1 (nothing selected) and 0 (already first)."
+        },
+        {
+          "type": "table",
+          "title": "RadioButton or CheckBox?",
+          "tag": "5.7 · Comparison",
+          "headers": [
+            "Criterion",
+            "RadioButton",
+            "CheckBox"
+          ],
+          "rows": [
+            [
+              "Choices at one time",
+              "One of the group",
+              "Any number, even none"
+            ],
+            [
+              "Click on a checked one",
+              "Stays checked",
+              "Becomes unchecked"
+            ],
+            [
+              "Grouping",
+              "By container",
+              "None"
+            ],
+            [
+              "Third state",
+              "No",
+              "Yes: ThreeState, CheckState"
+            ]
+          ],
+          "lead": "Both have `Checked` and the event `CheckedChanged`.",
+          "notes": "~3 min. 'Morning or day shift?' has one answer: radio buttons (round). 'Bus? Hostel?' has two independent answers: check boxes (square)."
+        },
+        {
+          "type": "diagram",
+          "title": "Two independent groups",
+          "tag": "5.7 · Figure 5.6",
+          "mermaid": "flowchart TB\n  F[\"AdmissionForm\"] --> G1[\"GroupBox: Shift\"]\n  F --> G2[\"GroupBox: Payment\"]\n  G1 --> A[\"Morning\"]\n  G1 --> B[\"Day\"]\n  G2 --> C[\"Cash\"]\n  G2 --> D[\"Bank\"]",
+          "caption": "WinForms unchecks the other radio buttons in the same container. Without the group boxes, Cash would uncheck Morning.",
+          "notes": "~2 min. Two questions on one form need two containers."
+        },
+        {
+          "type": "code",
+          "title": "An admission fee that updates itself",
+          "tag": "5.7 · Listings 5.10, 5.11",
+          "code": "public static int Total(bool day, bool bus, bool hostel)\n{\n    int total = day ? 28000 : 25000;\n    if (bus) total += 4000;\n    if (hostel) total += 18000;\n    return total;\n}\n\n// AdmissionForm: radDay, chkBus, chkHostel all use it\nprivate void choice_Changed(object sender, EventArgs e)\n{\n    int fee = AdmissionFee.Total(radDay.Checked,\n                                 chkBus.Checked, chkHostel.Checked);\n    lblFee.Text = \"Rs. \" + fee;\n}",
+          "highlight": [
+            3,
+            10
+          ],
+          "notes": "~3 min. Run results: Total(false, false, false) = 25000; Total(true, true, false) = 28000 + 4000 = 32000; Total(true, true, true) = 50000. radMorning starts Checked. Clicking it unchecks radDay, which also raises CheckedChanged, so no handler is needed. Key lines: Total(true, true, false) → 32000; One handler, three controls; radMorning needs no handler."
+        },
+        {
+          "type": "activity",
+          "title": "Lab: AdmissionForm",
+          "mode": "individual",
+          "minutes": 8,
+          "steps": [
+            "First place all radio buttons **directly on the form**: see the fault",
+            "Then put Morning and Day in a group box **Shift**",
+            "Add `AdmissionFee.cs`, the check boxes and `lblFee`",
+            "Connect `choice_Changed` to radDay, chkBus, chkHostel",
+            "Click Day, then Bus, then Morning: note the three fees"
+          ],
+          "notes": "~8 min. Expected: Rs. 28000, 32000, 29000 [verify]. Step 1: with Cash/Bank also on the form, choosing one unchecks the shift. Ask: what decides a radio-button group? (The container.)"
+        },
+        {
+          "type": "warning",
+          "title": "CheckedChanged comes twice",
+          "tag": "5.7 · Common mistake",
+          "wrong": {
+            "text": "\"`CheckedChanged` means that the button was **selected**.\""
+          },
+          "right": {
+            "text": "It comes for **every** change: once for the button that loses the mark, once for the one that gets it. In a shared handler, test `Checked` first (code above).",
+            "code": "((RadioButton)sender).Checked"
+          },
+          "notes": "~3 min. In AdmissionForm this does no harm, because the handler only recalculates. It matters when the handler adds a line or shows a message."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "A ListBox holds **objects** and shows their `ToString()`",
+            "`SelectedIndex` is **-1** when nothing is selected",
+            "Remove selected items from the **last** index to the first",
+            "Radio buttons: one of a group; the **container** is the group",
+            "Check boxes: each yes or no by itself"
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "What is `SelectedIndex` if nothing is selected?",
+            "What decides a radio-button group?"
+          ],
+          "answers": [
+            "-1.",
+            "The container."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    },
+    {
+      "title": "Graphics",
+      "topics": "5.8",
+      "objectives": [
+        "Use GDI+ coordinates and the main Graphics methods",
+        "Draw in OnPaint and repaint with Invalidate()",
+        "Dispose the pens and brushes you create"
+      ],
+      "notes": "Session 5 of 12 (60 min). Projector; squared paper for each student; the interactive page gdi-paint.html open in a browser.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "A form has three questions, each with four radio buttons, all placed directly on the form. What will the user notice?",
+            "Would you use radio buttons, check boxes or a combo box for (a) gender with three options, (b) favourite sports, (c) one of 40 colleges?",
+            "Why should one radio button of each group be checked at the start?"
+          ],
+          "answers": [
+            "All twelve form one group: only one answer in the whole form can be selected.",
+            "(a) Radio buttons. (b) Check boxes. (c) A combo box.",
+            "The group always has an answer, so the code needs no case for \"nothing selected\"."
+          ],
+          "notes": "~5 min. 5.7 'Check yourself' Q1-Q3."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.8 · Definitions",
+          "statement": "**GDI** is the older Windows drawing part; **GDI+** adds smooth edges, transparency and gradients, through **`System.Drawing`**. A **`Graphics`** object is the surface with its drawing methods.",
+          "sub": "A **`Pen`** draws lines and outlines; a **`Brush`** fills areas.",
+          "notes": "~2 min. Hook: no control shows a bar chart of five marks in your college colours. You must draw it. But if another window covers yours, will the drawing still be there?"
+        },
+        {
+          "type": "table",
+          "title": "GDI and GDI+",
+          "tag": "5.8 · Comparison",
+          "headers": [
+            "Criterion",
+            "GDI",
+            "GDI+"
+          ],
+          "rows": [
+            [
+              "Used through",
+              "TextRenderer, many controls",
+              "Graphics, Pen, Brush, Font"
+            ],
+            [
+              "Style of work",
+              "Select pen into device context",
+              "Pass pen to each method"
+            ],
+            [
+              "Smooth edges",
+              "Very limited",
+              "Built in"
+            ],
+            [
+              "In C#",
+              "Calls to Windows functions",
+              ".NET classes"
+            ]
+          ],
+          "notes": "~3 min. A device context is Windows' record of the drawing surface. GDI+ also has transparency built in; GDI is used through TextRenderer and inside many standard controls; Image and Font are GDI+ classes too."
+        },
+        {
+          "type": "concept",
+          "title": "y grows downwards",
+          "tag": "5.8 · Coordinates",
+          "points": [
+            "Origin (0, 0): the **top-left** corner",
+            "*x* grows to the right",
+            "*y* grows **downwards**, unlike maths",
+            "Plot (30, 70) on squared paper"
+          ],
+          "mermaid": "flowchart TB\n  O[\"(0, 0) top-left\"] -- \"x to the right\" --> X[\"(30, 0)\"]\n  O -- \"y downwards\" --> Y[\"(0, 70)\"]\n  X --> P[\"(30, 70)\"]\n  Y --> P",
+          "split": 0.5,
+          "notes": "~3 min. Students plot (30, 70) on squared paper with the origin at the top-left: 30 squares right, 70 down (use 1 square = 10 if needed). Sticking point: think of line numbers on a page; line 10 is below line 1."
+        },
+        {
+          "type": "table",
+          "title": "Methods of Graphics",
+          "tag": "5.8 · Drawing methods",
+          "headers": [
+            "Method",
+            "Draws"
+          ],
+          "rows": [
+            [
+              "DrawLine(pen, x1, y1, x2, y2)",
+              "Line"
+            ],
+            [
+              "DrawRectangle(pen, x, y, width, height)",
+              "Outline of a rectangle"
+            ],
+            [
+              "FillRectangle(brush, x, y, width, height)",
+              "Filled rectangle"
+            ],
+            [
+              "DrawEllipse(pen, x, y, width, height)",
+              "Ellipse in that rectangle"
+            ],
+            [
+              "FillPie(brush, x, y, w, h, start, sweep)",
+              "Slice; degrees, clockwise"
+            ],
+            [
+              "DrawString(text, font, brush, x, y)",
+              "Text"
+            ]
+          ],
+          "mono": [
+            0
+          ],
+          "notes": "~4 min. Draw: Pen. Fill: Brush. DrawEllipse gives a circle if width = height. FillPie angles start at the x-axis and run clockwise, so downwards on the screen."
+        },
+        {
+          "type": "warning",
+          "title": "Drawn once is gone after a minimise",
+          "tag": "5.8 · Common mistake",
+          "wrong": {
+            "text": "\"I can draw once in a button handler with `CreateGraphics()`.\""
+          },
+          "right": {
+            "text": "Minimise and restore: it is gone, because `OnPaint` knows nothing about it. Store the data in a **field**, call **`Invalidate()`**, draw in **`OnPaint`**."
+          },
+          "notes": "~3 min. Live: draw a rectangle with CreateGraphics in a click handler, minimise, restore. Gone. Ask why before showing the right box."
+        },
+        {
+          "type": "diagram",
+          "title": "The painting cycle",
+          "tag": "5.8 · Figure 5.7",
+          "mermaid": "flowchart LR\n  A[\"Window shown<br/>or uncovered\"] --> M[\"Paint message\"]\n  B[\"Your code calls<br/>Invalidate()\"] --> M\n  M --> P[\"OnPaint(e)\"]\n  P --> D[\"Draw with<br/>e.Graphics\"]\n  D --> W[\"Wait for the<br/>next request\"]\n  W --> M",
+          "caption": "A window does not remember its picture. WinForms calls OnPaint each time it must be painted.",
+          "notes": "~3 min. OnPaint raises the event Paint. Invalidate() asks for a repaint because your data changed."
+        },
+        {
+          "type": "activity",
+          "title": "Replay it: Drawing with Graphics and OnPaint",
+          "mode": "class",
+          "minutes": 4,
+          "steps": [
+            "Type the marks `80, 70, 62`; press **Change the field**",
+            "Predict: is the second bar taller now?",
+            "Press **`Invalidate()`**",
+            "Draw with **`CreateGraphics()`**, minimise, look again"
+          ],
+          "notes": "~4 min. Interactive page gdi-paint.html. After 'Change the field' the bar does not change yet: only the data changed. Invalidate() repaints. The CreateGraphics drawing disappears after minimising."
+        },
+        {
+          "type": "table",
+          "title": "The first bar by hand",
+          "tag": "5.8 · Bar chart of marks",
+          "headers": [
+            "Mark",
+            "Height (×2)",
+            "Top y (230 − h)",
+            "Rectangle"
+          ],
+          "rows": [
+            [
+              "80",
+              "160",
+              "70",
+              "{X=30,Y=70,Width=40,Height=160}"
+            ],
+            [
+              "45",
+              "90",
+              "140",
+              "{X=90,Y=140,Width=40,Height=90}"
+            ],
+            [
+              "62",
+              "124",
+              "106",
+              "{X=150,Y=106,Width=40,Height=124}"
+            ]
+          ],
+          "reveal": true,
+          "mono": [
+            3
+          ],
+          "caption": "Base line y = 230; each bar 40 wide; x = 30 + i × 60. y grows downwards, so subtract.",
+          "notes": "~5 min. Students work out row 1 first: 80 × 2 = 160; 230 − 160 = 70. Then predict rows 2 and 3 before each appears. The three rectangles are real output of BarLayout.GetBars."
+        },
+        {
+          "type": "code",
+          "title": "Arithmetic apart from drawing",
+          "tag": "5.8 · Listing 5.12",
+          "code": "public static class BarLayout\n{\n    public static Rectangle[] GetBars(int[] marks, int left,\n                                      int baseY)\n    {\n        Rectangle[] bars = new Rectangle[marks.Length];\n        for (int i = 0; i < marks.Length; i++)\n        {\n            int height = marks[i] * 2;\n            bars[i] = new Rectangle(left + i * 60, baseY - height,\n                                    40, height);\n        }\n        return bars;\n    }\n}",
+          "highlight": [
+            9,
+            10
+          ],
+          "notes": "~3 min. Keep such arithmetic apart from the drawing so it can be tested without a window; the table on the last slide came from running it. Key lines: 2 pixels per mark; baseY - height: top edge."
+        },
+        {
+          "type": "code",
+          "title": "ChartForm draws in OnPaint",
+          "tag": "5.8 · Listing 5.13 (OnPaint)",
+          "code": "protected override void OnPaint(PaintEventArgs e)\n{\n    base.OnPaint(e);                   // keeps Paint working\n    Graphics g = e.Graphics;\n    Rectangle[] bars = BarLayout.GetBars(marks, 30, 230);\n    using (Pen axis = new Pen(Color.Black, 2))\n    using (Brush fill = new SolidBrush(Color.SteelBlue))\n    {\n        g.DrawLine(axis, 20, 230, 240, 230);\n        for (int i = 0; i < bars.Length; i++)\n        {\n            g.FillRectangle(fill, bars[i]);\n            g.DrawString(marks[i].ToString(), Font, Brushes.Black,\n                         bars[i].X + 8, bars[i].Y - 18);\n        }\n    }                                  // axis, fill disposed\n}",
+          "highlight": [
+            1,
+            4,
+            6,
+            7
+          ],
+          "notes": "~7 min. ChartForm has the field int[] marks = { 80, 45, 62 } and ClientSize 260 × 260 (the inner area without the title bar). Run it; minimise and restore: the chart is still there [verify]. Link to Unit 4: OnPaint is an override (practice Q7). Key lines: Override: WinForms calls it; e.Graphics: never dispose it; using: our pen and brush."
+        },
+        {
+          "type": "activity",
+          "title": "Your turn: a red pass line",
+          "mode": "pairs",
+          "minutes": 8,
+          "steps": [
+            "Pass mark 40: height = 40 × 2 = … pixels",
+            "So y = 230 − … ",
+            "Write the `DrawLine` call from x = 20 to x = 240",
+            "Which red pen needs no `using`?"
+          ],
+          "notes": "~8 min. Answer: height 80, y = 150. g.DrawLine(Pens.Red, 20, 150, 240, 150); inside OnPaint. Pens.Red is ready-made: do not dispose it."
+        },
+        {
+          "type": "concept",
+          "title": "What to dispose",
+          "tag": "5.8 · Disposing",
+          "points": [
+            "**Dispose** = free system resources at once",
+            "Yes: each `Pen`, `Brush`, `Font` you `new`",
+            "No: `Pens.Black`, `Brushes.Green`",
+            "No: `e.Graphics` (WinForms owns it)",
+            "Yes: a `Graphics` from `CreateGraphics()`"
+          ],
+          "notes": "~2 min. The using statement disposes the object at the end of the block, even after an exception. The garbage collector does not watch these Windows resources well."
+        },
+        {
+          "type": "activity",
+          "title": "Check yourself (5.8) Q3",
+          "mode": "pairs",
+          "minutes": 3,
+          "task": "What goes wrong over time if `new Pen(...)` in `OnPaint` is never disposed?",
+          "notes": "~3 min. Each repaint makes a pen and holds a Windows resource until the garbage collector happens to free it. After many repaints the program can run out of these resources and fail while drawing."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "(0, 0) is top-left; **y grows downwards**",
+            "Keep the data in fields; draw in **`OnPaint`** with `e.Graphics`",
+            "Call **`Invalidate()`** when the data changes",
+            "Dispose what **you** create; not `Pens.Black`, not `e.Graphics`"
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "Which call asks for a repaint?",
+            "Do you dispose `Pens.Black`?"
+          ],
+          "answers": [
+            "`Invalidate()`.",
+            "No."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    },
+    {
+      "title": "Timer, SDI and MDI",
+      "topics": "5.9, 5.10",
+      "objectives": [
+        "Use a WinForms Timer and measure time with the clock",
+        "Compare SDI with MDI",
+        "Build an MDI parent with child windows"
+      ],
+      "notes": "Session 6 of 12 (60 min). Projector with QuizForm and MdiMainForm ready.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "A mark changes from 45 to 70. Which two statements make the chart show it?",
+            "Where does `FillPie(brush, 0, 0, 100, 100, 0, 90)` place its slice: top right or bottom right? Why?"
+          ],
+          "answers": [
+            "`marks[1] = 70;` and `Invalidate();`.",
+            "Bottom right: angles start at the x-axis and run clockwise, so downwards on the screen."
+          ],
+          "notes": "~5 min. 5.8 'Check yourself' Q1, Q2."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.9 · Definition",
+          "statement": "The **`Timer`** component (`System.Windows.Forms.Timer`) raises its event **`Tick`** again and again after a set time.",
+          "sub": "A **component** is like a control but shows nothing at run time; it sits in the component tray.",
+          "notes": "~2 min. Hook: a quiz must close after two minutes and show the seconds. A loop with Thread.Sleep(1000) would freeze the window (5.1). You need someone to knock on the door every second."
+        },
+        {
+          "type": "table",
+          "title": "Timer members",
+          "tag": "5.9 · Members",
+          "headers": [
+            "Member",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "Interval",
+              "Milliseconds between ticks; default 100; 1000 = 1 s"
+            ],
+            [
+              "Start() / Enabled = true",
+              "Starts it; a new timer is off"
+            ],
+            [
+              "Stop() / Enabled = false",
+              "Stops it"
+            ],
+            [
+              "Tick",
+              "Event raised after each interval"
+            ]
+          ],
+          "mono": [
+            0
+          ],
+          "caption": "Tick comes through the message loop: it may change controls, but waits while another handler runs. Precision about 55 ms.",
+          "notes": "~3 min. So do not measure time by counting ticks. Sticking point: 'Timer is ambiguous' when the file also has using System.Threading; write System.Windows.Forms.Timer."
+        },
+        {
+          "type": "code",
+          "title": "Seconds as m:ss",
+          "tag": "5.9 · Listing 5.14",
+          "code": "public static string Format(int seconds)\n{\n    return seconds / 60 + \":\" + (seconds % 60).ToString(\"00\");\n}",
+          "highlight": [
+            3
+          ],
+          "notes": "~3 min. Integer division gives the minutes, % the seconds; \"00\" pads to two digits. The three results were run.",
+          "callouts": [
+            "`Format(120)` → `2:00`",
+            "`Format(65)` → `1:05`",
+            "`Format(9)` → `0:09`"
+          ]
+        },
+        {
+          "type": "code",
+          "title": "Store the end time, not a count",
+          "tag": "5.9 · Listing 5.15",
+          "code": "private void btnStart_Click(object sender, EventArgs e)\n{\n    endTime = DateTime.Now.AddMinutes(2);\n    btnStart.Enabled = false;\n    tmrQuiz.Start();\n}\n\nprivate void tmrQuiz_Tick(object sender, EventArgs e)\n{\n    int left = (int)Math.Ceiling(\n        (endTime - DateTime.Now).TotalSeconds);\n    if (left <= 0)\n    {\n        tmrQuiz.Stop(); lblTime.Text = \"Time is up\";\n        btnStart.Enabled = true; return;\n    }\n    lblTime.Text = Clock.Format(left);\n}",
+          "highlight": [
+            3,
+            10,
+            14
+          ],
+          "callouts": [
+            "A late tick causes no error",
+            "`Ceiling` rounds up",
+            "Always write the Stop line"
+          ],
+          "notes": "~6 min. tmrQuiz has Interval 200: 1000 ÷ 200 = 5 ticks a second keep the display smooth. Run QuizForm: Start, then drag the window; it counts down from 2:00 [verify]. Ask: why store the end time? (Ticks can be late; the clock is right.) Statements are joined on lines 15-16 to fit; the notes have them on separate lines."
+        },
+        {
+          "type": "warning",
+          "title": "The unit is the millisecond",
+          "tag": "5.9 · Common mistake",
+          "wrong": {
+            "text": "\"`Interval = 60` means one minute.\""
+          },
+          "right": {
+            "text": "60 gives many ticks each second. One minute is 60 × 1000 = **60000**."
+          },
+          "notes": "~3 min. Other timers (System.Timers.Timer, System.Threading.Timer) may run on another thread; a control may be changed only from the UI thread, so in a form use the WinForms timer. Long work: load 50 records per Tick, not 5,000 in one handler."
+        },
+        {
+          "type": "activity",
+          "title": "Check yourself (5.9)",
+          "mode": "pairs",
+          "minutes": 8,
+          "steps": [
+            "A label must blink every half second. Give the `Interval` and the one statement in `Tick`.",
+            "`tmrQuiz.Interval = 1000`, and another button's handler takes 4 seconds. What does the clock show? Is the end still right?",
+            "You set `Interval` and wrote `Tick`, but nothing happens. Name two likely causes."
+          ],
+          "notes": "~8 min. 1. Interval = 500; lblWarning.Visible = !lblWarning.Visible;. 2. The clock stands still about 4 seconds and then jumps; the end is still right, because QuizForm compares the stored end time with now. 3. The timer was never started, or the handler is not connected to Tick."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.10 · Definitions",
+          "statement": "**SDI**: each window holds one document; windows are independent. **MDI**: one **parent** window contains several **child** windows, which stay inside it.",
+          "sub": "Notepad is SDI. A bank program showing five accounts in one big window is MDI.",
+          "notes": "~2 min. Many newer programs use a third way, tabs, in place of child windows."
+        },
+        {
+          "type": "table",
+          "title": "SDI or MDI?",
+          "tag": "5.10 · Comparison",
+          "headers": [
+            "Criterion",
+            "SDI",
+            "MDI"
+          ],
+          "rows": [
+            [
+              "Documents per main window",
+              "One",
+              "Many children in one parent"
+            ],
+            [
+              "Child windows",
+              "None",
+              "Cannot leave the parent"
+            ],
+            [
+              "Menu",
+              "Each window has its own",
+              "Shared menu of the parent"
+            ],
+            [
+              "Closing",
+              "Closes one document",
+              "Parent closes all children"
+            ],
+            [
+              "Two screens",
+              "Easy",
+              "Hard: children stay inside"
+            ],
+            [
+              "Examples",
+              "Notepad (Windows 10), Paint",
+              "Older Excel, accounting programs"
+            ]
+          ],
+          "notes": "~4 min. A 10-mark question (Q13) starts with this comparison."
+        },
+        {
+          "type": "diagram",
+          "title": "Parent and children in MDI",
+          "tag": "5.10 · Figure 5.8",
+          "mermaid": "flowchart TB\n  P[\"MdiMainForm<br/>IsMdiContainer = true\"]\n  P --> C1[\"NoteChild 1<br/>MdiParent = main form\"]\n  P --> C2[\"NoteChild 2<br/>MdiParent = main form\"]\n  P -- \"ActiveMdiChild\" --> C2",
+          "caption": "IsMdiContainer makes a parent; MdiParent links a child; ActiveMdiChild is the child in use; LayoutMdi arranges them.",
+          "notes": "~2 min. Four steps: (1) main form with IsMdiContainer = True: inner area dark grey; (2) MenuStrip with File and Window; (3) a second form for the child; (4) in New, create a child, set MdiParent, call Show()."
+        },
+        {
+          "type": "code",
+          "title": "An MDI note program",
+          "tag": "5.10 · Listing 5.16 (excerpt)",
+          "code": "private void New_Click(object sender, EventArgs e)\n{\n    count++;\n    NoteChild child = new NoteChild();\n    child.Text = \"Note \" + count;\n    child.MdiParent = this;                 // before Show\n    child.Show();\n}\n\nprivate void CloseNote_Click(object sender, EventArgs e)\n{\n    if (ActiveMdiChild != null)\n        ActiveMdiChild.Close();\n}\n\nprivate void Cascade_Click(object sender, EventArgs e)\n{ LayoutMdi(MdiLayout.Cascade); }   // Tile: TileVertical",
+          "highlight": [
+            6,
+            12,
+            17
+          ],
+          "callouts": [
+            "Puts the child inside",
+            "Test for `null` first",
+            "`menu.MdiWindowListItem` lists the children"
+          ],
+          "notes": "~6 min. The constructor sets IsMdiContainer = true and builds File (New, Close note) and Window (Cascade, Tile) menus; MdiWindowListItem = windowMenu lists the open notes with a tick by the active one. NoteChild is a form with one Fill text box. Demo: open three notes; Cascade; Tile; close the parent: all close [verify]."
+        },
+        {
+          "type": "warning",
+          "title": "Show() alone does not make a child",
+          "tag": "5.10 · Common mistake",
+          "wrong": {
+            "text": "\"Calling `child.Show()` from the main form makes it an MDI child.\""
+          },
+          "right": {
+            "text": "It floats on the desktop. Only `child.MdiParent = this`, with `IsMdiContainer = true` on the parent, puts it inside. Use `Show()`; `ShowDialog()` does not work with a child."
+          },
+          "notes": "~3 min. The window opens, so it seems to work: that is the trap."
+        },
+        {
+          "type": "activity",
+          "title": "SDI or MDI? One reason each",
+          "mode": "pairs",
+          "minutes": 8,
+          "steps": [
+            "A clinic",
+            "A bank",
+            "A photo editor"
+          ],
+          "notes": "~8 min. One reason each, then take answers. No single right answer; judge the reason against the table. Hints: MDI when users compare many documents of one program (accounts in a bank, several photos); SDI when windows must go on two screens (the notes' hospital example: report on one screen, X-ray on another)."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "A WinForms `Timer` raises `Tick` every `Interval` **milliseconds** on the UI thread",
+            "Measure time with the **clock**, not by counting ticks",
+            "MDI: parent with `IsMdiContainer`, children with `MdiParent`",
+            "Closing the parent closes all children"
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "`Interval` for two seconds?",
+            "Which property puts a child inside the parent?"
+          ],
+          "answers": [
+            "2000.",
+            "`MdiParent`."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    },
+    {
+      "title": "Dialog boxes",
+      "topics": "5.11",
+      "objectives": [
+        "Tell modal from modeless dialogs in code",
+        "Return a DialogResult and read the dialog's data",
+        "Ask before closing with FormClosing"
+      ],
+      "notes": "Session 7 of 12 (60 min). Projector with Visual Studio and the interactive page modal-modeless.html.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "Why does `CloseNote_Click` test `ActiveMdiChild` for `null`?",
+            "A hospital wants doctors to see a patient's report on one screen and the X-ray on a second screen. SDI or MDI? Why?",
+            "The user opened three notes, and then closes the parent. How many windows stay open?"
+          ],
+          "answers": [
+            "If no child is open, it is `null`, and `.Close()` would throw a `NullReferenceException`.",
+            "SDI: MDI children cannot leave the parent, so they cannot easily go on two screens.",
+            "None: the children close with the parent, and the program ends."
+          ],
+          "notes": "~5 min. 5.10 'Check yourself' Q1-Q3."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.11 · Definitions",
+          "statement": "A **modal** dialog blocks the program's other windows until closed: **`ShowDialog()`**. A **modeless** dialog lets the user go on working: **`Show()`**.",
+          "sub": "Word's \"Do you want to save?\" is modal; its Find window is modeless.",
+          "notes": "~2 min. A dialog box is a small form that asks for information or shows a message."
+        },
+        {
+          "type": "table",
+          "title": "Modal or modeless?",
+          "tag": "5.11 · Comparison",
+          "headers": [
+            "Criterion",
+            "Modal: ShowDialog()",
+            "Modeless: Show()"
+          ],
+          "rows": [
+            [
+              "Other windows",
+              "Blocked",
+              "Usable"
+            ],
+            [
+              "Caller's next statement",
+              "Runs after the dialog closes",
+              "Runs at once"
+            ],
+            [
+              "Result",
+              "Returns a DialogResult",
+              "None: properties or events"
+            ],
+            [
+              "After closing",
+              "Hidden, not disposed",
+              "Disposed automatically"
+            ],
+            [
+              "Use",
+              "Save?, Login, Add student",
+              "Find, Help, tool palettes"
+            ]
+          ],
+          "highlight_rows": [
+            2,
+            4
+          ],
+          "notes": "~4 min. The two highlighted rows are the ones students get wrong. Sticking point: 'The dialog closed, so it is gone.' It is only hidden, which is why its properties can still be read; using removes it."
+        },
+        {
+          "type": "concept",
+          "title": "DialogResult: how was it closed?",
+          "tag": "5.11 · DialogResult",
+          "points": [
+            "An **enumeration**: `OK`, `Cancel`, `Yes`, `No`, `Retry` …",
+            "Set a **button's** `DialogResult`: closes, no code",
+            "Or set the **form's** `DialogResult` after checking",
+            "`AcceptButton` = Enter, `CancelButton` = Esc",
+            "The X of a modal dialog gives `Cancel`"
+          ],
+          "notes": "~3 min. An enumeration is a type with a fixed list of named values. The shortest modal dialog is ready-made: MessageBox.Show(text, title, buttons, icon)."
+        },
+        {
+          "type": "diagram",
+          "title": "A modal dialog from call to result",
+          "tag": "5.11 · Figure 5.9",
+          "mermaid": "sequenceDiagram\n  participant M as StudentsForm\n  participant D as StudentDialog\n  M->>D: ShowDialog(this)\n  Note over M: blocked\n  D->>D: user types, clicks OK\n  D-->>M: returns DialogResult.OK\n  M->>D: read StudentName\n  M->>D: Dispose (end of using)",
+          "caption": "Interactive page \"Modal and modeless dialogs\": open Add..., then try Help.",
+          "notes": "~4 min. Project modal-modeless.html. Click Add... and go to the end so the dialog is open. Predict: what happens if you click Help in the Students window now? (Nothing: Students is blocked.) Cancel, open Help: Students is still usable."
+        },
+        {
+          "type": "table",
+          "title": "The New student dialog",
+          "tag": "5.11 · Controls of StudentDialog",
+          "headers": [
+            "Control",
+            "Name",
+            "Properties",
+            "Event"
+          ],
+          "rows": [
+            [
+              "TextBox",
+              "txtName",
+              "",
+              ""
+            ],
+            [
+              "Button",
+              "btnOk",
+              "Text: OK",
+              "Click"
+            ],
+            [
+              "Button",
+              "btnCancel",
+              "Text: Cancel; DialogResult: Cancel",
+              ""
+            ]
+          ],
+          "mono": [
+            1
+          ],
+          "lead": "Form: `Text` New student, `FormBorderStyle` FixedDialog, `AcceptButton` btnOk, `CancelButton` btnCancel.",
+          "notes": "~2 min. Cancel needs no code: its DialogResult property closes the dialog. OK has a handler, because it must check the name first."
+        },
+        {
+          "type": "code",
+          "title": "OK closes only when the data is good",
+          "tag": "5.11 · Listing 5.17",
+          "code": "public string StudentName\n{\n    get { return txtName.Text.Trim(); }\n}\n\nprivate void btnOk_Click(object sender, EventArgs e)\n{\n    if (StudentName == \"\")\n    {\n        MessageBox.Show(\"Type a name.\", \"New student\",\n                        MessageBoxButtons.OK, MessageBoxIcon.Warning);\n        return;                        // the dialog stays open\n    }\n    DialogResult = DialogResult.OK;    // closes the dialog\n}",
+          "highlight": [
+            1,
+            12,
+            14
+          ],
+          "notes": "~5 min. Build StudentDialog live. The constructor only calls InitializeComponent(). Key lines: A property, not a public text box; return: stays open; Setting it closes the dialog."
+        },
+        {
+          "type": "code",
+          "title": "Modal with using, modeless with a field",
+          "tag": "5.11 · Listing 5.18",
+          "code": "private HelpForm help;\n\nprivate void btnAdd_Click(object sender, EventArgs e)\n{\n    using (StudentDialog dialog = new StudentDialog())\n    {\n        if (dialog.ShowDialog(this) == DialogResult.OK)\n            lstStudents.Items.Add(dialog.StudentName);\n    }\n}\n\nprivate void btnHelp_Click(object sender, EventArgs e)\n{\n    if (help == null || help.IsDisposed)\n    { help = new HelpForm(); help.Show(this); }\n    help.Activate();\n}",
+          "highlight": [
+            5,
+            7,
+            14
+          ],
+          "callouts": [
+            "`using` disposes the dialog",
+            "`this` = the owner window",
+            "Without the test: one more each click"
+          ],
+          "notes": "~6 min. StudentsForm has lstStudents, btnAdd, btnHelp. The data is read before the using block ends. HelpForm is a small form with one docked label. Run: click Help twice: one Help window [verify]. The two lines on line 15 are separate in the notes."
+        },
+        {
+          "type": "code",
+          "title": "Ask before closing",
+          "tag": "5.11 · Listing 5.18 (FormClosing)",
+          "code": "private void StudentsForm_FormClosing(object sender,\n                                      FormClosingEventArgs e)\n{\n    DialogResult answer = MessageBox.Show(\"Close the program?\",\n        \"Students\", MessageBoxButtons.YesNo, MessageBoxIcon.Question);\n    if (answer == DialogResult.No)\n        e.Cancel = true;                // stay open\n}",
+          "highlight": [
+            7
+          ],
+          "notes": "~3 min. Create it from the form's Events page (FormClosing). Close the form: 'Close the program?'. Key lines: e.Cancel = true keeps the form open."
+        },
+        {
+          "type": "warning",
+          "title": "Show() does not wait",
+          "tag": "5.11 · Common mistake",
+          "wrong": {
+            "text": "\"After `Show()` I can read what the user typed on the next line.\""
+          },
+          "right": {
+            "text": "`Show()` returns **at once**, before the user types. A modeless dialog must report through an **event**."
+          },
+          "notes": "~2 min. It works with ShowDialog(), so people copy the pattern. Common dialogs (OpenFileDialog, SaveFileDialog, ColorDialog, FontDialog, PrintDialog…) are all modal; OpenFileDialog only returns the path in FileName."
+        },
+        {
+          "type": "activity",
+          "title": "Find the fault",
+          "mode": "class",
+          "minutes": 6,
+          "steps": [
+            "In the designer, set the OK button's `DialogResult` to `OK`",
+            "Keep the handler of Listing 5.17",
+            "Run; leave the name empty; click OK",
+            "What goes wrong, and why?"
+          ],
+          "notes": "~6 min. 5.11 Check yourself Q2. The message appears, then the dialog closes with an empty name: the button had already set the form's result to OK before the handler ran, and return does not change it. Fix: leave the button's DialogResult at None and set the result in code."
+        },
+        {
+          "type": "activity",
+          "title": "Your turn: MayClose",
+          "mode": "pairs",
+          "minutes": 13,
+          "task": "Ask only if the list holds names; offer Yes / No / Cancel (`YesNoCancel`). For Yes, show \"Saved.\". The handler becomes `e.Cancel = !MayClose();`.",
+          "code": "if (lstStudents.Items.Count == 0)\n    return true;\nDialogResult answer = ...",
+          "notes": "~13 min. Model answer: answer = MessageBox.Show(\"Save the list first?\", \"Students\", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question); if (answer == DialogResult.Yes) MessageBox.Show(\"Saved.\"); return answer != DialogResult.Cancel; (Cancel: stay open). Test with an empty and a full list."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "`ShowDialog()` waits and returns a **`DialogResult`**",
+            "`Show()` returns at once; the user can go on working",
+            "Dispose modal dialogs with **`using`**; read their data first",
+            "`FormClosing` with `e.Cancel = true` keeps a form open"
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "Which method waits for the user?",
+            "What does the X of a modal dialog return?"
+          ],
+          "answers": [
+            "`ShowDialog`.",
+            "`DialogResult.Cancel`."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    },
+    {
+      "title": "Form inheritance and composite controls",
+      "topics": "5.12, 5.13",
+      "objectives": [
+        "Derive entry forms from a base form and override one step",
+        "Choose between composite, extended and custom-drawn controls",
+        "Build a UserControl with its own property and event"
+      ],
+      "notes": "Session 8 of 12 (60 min), in the lab. Students build QuantityPicker.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "Would you use a modal or a modeless window for (a) \"Delete this record?\", (b) a calculator beside a billing form? Why?",
+            "Why does `btnHelp_Click` test `IsDisposed` as well as `null`?"
+          ],
+          "answers": [
+            "(a) Modal: the program must not continue without an answer. (b) Modeless: the clerk needs both windows at once.",
+            "A closed modeless form is disposed, but the field still refers to it. Showing a disposed form throws, so a new one is needed."
+          ],
+          "notes": "~5 min. 5.11 'Check yourself' Q1, Q3."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.12 · Definition",
+          "statement": "**Form inheritance** (visual inheritance) derives a form from another form of **your own**. The derived form receives the controls, look and code of the **base form**.",
+          "sub": "Twelve entry forms, one logo: change it once, in the base.",
+          "notes": "~2 min. Hook: twelve entry forms each have a logo, a Save button, a Close button and a status line. The principal wants a new logo. Must you edit twelve forms? A form is a class, so this is Unit 4 applied to windows."
+        },
+        {
+          "type": "diagram",
+          "title": "Inherited entry forms",
+          "tag": "5.12 · Figure 5.10",
+          "mermaid": "classDiagram\n  Form <|-- EntryForm\n  EntryForm <|-- SubjectForm\n  EntryForm <|-- TeacherForm\n  class EntryForm {\n    #lblStatus\n    -btnSave_Click()\n    #SaveRecord() bool\n  }\n  class SubjectForm {\n    #SaveRecord() bool\n  }\n  class TeacherForm {\n    #SaveRecord() bool\n  }",
+          "caption": "# means protected, - means private. Each derived form overrides one method.",
+          "notes": "~3 min. The base form owns what is common; each derived form overrides SaveRecord."
+        },
+        {
+          "type": "algorithm",
+          "title": "Steps in Visual Studio",
+          "tag": "5.12 · Steps",
+          "steps": [
+            "Design the base form, `EntryForm`",
+            "Set **Modifiers = Protected** on controls derived forms may change",
+            "**Build** (Ctrl+Shift+B): the designer needs the compiled base",
+            "**Project > Add New Item > Inherited Form**; pick `EntryForm`",
+            "Add new controls; inherited ones show a small arrow"
+          ],
+          "points": [
+            "Default `Private`: shown, locked, unchangeable",
+            "Or change `: Form` to `: EntryForm` by hand"
+          ],
+          "notes": "~4 min. Step 4 opens the Inheritance Picker."
+        },
+        {
+          "type": "code",
+          "title": "The base form",
+          "tag": "5.12 · Listing 5.19",
+          "code": "public partial class EntryForm : Form\n{\n    public EntryForm()\n    {\n        InitializeComponent();\n    }\n\n    protected virtual bool SaveRecord()\n    {\n        return true;\n    }\n\n    private void btnSave_Click(object sender, EventArgs e)\n    {\n        lblStatus.Text = SaveRecord() ? \"Saved.\"\n                                      : \"Not saved. Check the data.\";\n    }\n}",
+          "highlight": [
+            8,
+            15
+          ],
+          "notes": "~3 min. Controls: btnSave (Click) and lblStatus with Modifiers: Protected. Key lines: protected virtual: a hook; The base calls it."
+        },
+        {
+          "type": "code",
+          "title": "A derived form overrides one step",
+          "tag": "5.12 · Listing 5.20",
+          "code": "public partial class SubjectForm : EntryForm\n{\n    public SubjectForm()\n    {\n        InitializeComponent();\n    }\n\n    protected override bool SaveRecord()\n    {\n        return txtSubject.Text.Trim() != \"\";\n    }\n}",
+          "highlight": [
+            1,
+            8
+          ],
+          "callouts": [
+            "`: EntryForm`, not `: Form`",
+            "Run-time polymorphism (4.4)"
+          ],
+          "notes": "~3 min. Ask: the user clicks Save; whose handler runs? (The base's.) Whose SaveRecord? (The derived one.) Empty subject: 'Not saved. Check the data.' [verify]."
+        },
+        {
+          "type": "activity",
+          "title": "Change the base, build, look again",
+          "mode": "class",
+          "minutes": 3,
+          "steps": [
+            "Open `SubjectForm` in the designer",
+            "Change `lblStatus` text or colour in `EntryForm`",
+            "Look at `SubjectForm`: no change yet",
+            "Build (Ctrl+Shift+B) and look again"
+          ],
+          "notes": "~3 min. Demonstration. The derived form shows the change only after a build, because the designer uses the compiled base form."
+        },
+        {
+          "type": "warning",
+          "title": "Do not make the base form abstract",
+          "tag": "5.12 · Common mistake",
+          "wrong": {
+            "text": "\"The base form should be `abstract`.\""
+          },
+          "right": {
+            "text": "The designer must create an object of the base form to show a derived one, and it cannot create an abstract class. Use a **`virtual`** method with a simple default."
+          },
+          "notes": "~2 min. In class design abstract sounds right; the designer is the reason it fails here."
+        },
+        {
+          "type": "diagram",
+          "title": "Which kind of control to write",
+          "tag": "5.13 · Figure 5.11",
+          "mermaid": "flowchart TB\n  A([\"Does one existing control<br/>do almost the job?\"]) -- Yes --> B[\"Extended control<br/>class X : TextBox\"]\n  A -- No --> C([\"Can several existing<br/>controls do it together?\"])\n  C -- Yes --> D[\"Composite control<br/>class X : UserControl\"]\n  C -- No --> E[\"Custom-drawn control<br/>class X : Control\"]",
+          "caption": "Answer from the top: the first Yes is usually the least work.",
+          "notes": "~3 min. A custom control is a control you write yourself. Composite (user control) combines existing controls; extended inherits from one control and changes it; custom-drawn inherits from Control and draws itself in OnPaint."
+        },
+        {
+          "type": "table",
+          "title": "Three kinds of custom control",
+          "tag": "5.13 · Comparison",
+          "headers": [
+            "Criterion",
+            "Composite",
+            "Extended",
+            "Custom-drawn"
+          ],
+          "rows": [
+            [
+              "Base class",
+              "UserControl",
+              "An existing control",
+              "Control"
+            ],
+            [
+              "Design surface",
+              "Yes, like a form",
+              "None needed",
+              "None; all in code"
+            ],
+            [
+              "Drawing",
+              "Done by its parts",
+              "Done by the base",
+              "You write OnPaint"
+            ],
+            [
+              "Work",
+              "Medium",
+              "Little",
+              "Most"
+            ],
+            [
+              "Example",
+              "Quantity picker",
+              "Digits-only box",
+              "Mark bar"
+            ]
+          ],
+          "notes": "~4 min. Today we build the composite one; Session 9 the other two."
+        },
+        {
+          "type": "algorithm",
+          "title": "Composite control, step by step",
+          "tag": "5.13 · Steps",
+          "steps": [
+            "**Project > Add New Item > User Control**: `QuantityPicker.cs`",
+            "Place the parts; write the handlers",
+            "Offer **public properties and events**; inner controls stay private",
+            "**Build**: it appears at the top of the Toolbox; drag it to a form"
+          ],
+          "notes": "~3 min. Step 3 is encapsulation: users of the control see only what you offer."
+        },
+        {
+          "type": "code",
+          "title": "A quantity picker",
+          "tag": "5.13 · Listing 5.21 (excerpt)",
+          "code": "private int quantity = 1;\npublic event EventHandler QuantityChanged;\n\n[Category(\"Data\"), DefaultValue(1)]\npublic int Quantity\n{\n    get { return quantity; }\n    set\n    {\n        int allowed = Math.Max(1, Math.Min(20, value));\n        if (allowed == quantity) return;\n        quantity = allowed;\n        lblNumber.Text = quantity.ToString();\n        if (QuantityChanged != null)\n            QuantityChanged(this, EventArgs.Empty);\n    }\n}\nprivate void btnMore_Click(object sender, EventArgs e) { Quantity++; }",
+          "highlight": [
+            2,
+            10,
+            18
+          ],
+          "notes": "~6 min. Class header: public partial class QuantityPicker : UserControl. Parts: btnLess (-), lblNumber (1), btnMore (+); btnLess_Click does Quantity--. Quantity = 50 gives 20. The words in square brackets are attributes that the designer reads. Section 5.15 explains event fully. Key lines: event: forms can handle it; One place guards the limits; Through the property, not the field."
+        },
+        {
+          "type": "activity",
+          "title": "Lab: build QuantityPicker",
+          "mode": "individual",
+          "minutes": 12,
+          "steps": [
+            "Add a User Control `QuantityPicker`; place −, label, +",
+            "Write the field, event, property and two handlers",
+            "Build; drag **two** pickers onto a form",
+            "Press + past 20 and − below 1",
+            "Handle `QuantityChanged` on the form: show the value"
+          ],
+          "notes": "~12 min. Expected: the picker stops at 1 and 20 [verify]. If the control is missing from the Toolbox, build again. Fast students: why must btnMore_Click change Quantity and not quantity? (The property checks limits, updates the label, raises the event.)"
+        },
+        {
+          "type": "warning",
+          "title": "Keep the inner controls private",
+          "tag": "5.13 · Common mistake",
+          "wrong": {
+            "text": "\"Make the inner controls public, so that the form can use them.\""
+          },
+          "right": {
+            "text": "Then every form depends on the inside of your control, and you can never replace the label by a text box. Offer **properties and events** instead."
+          },
+          "notes": "~2 min. It saves a minute today and costs much more later."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "A base form holds common controls and code; derived forms override steps",
+            "Set **Modifiers = Protected**, and **build** after each base change",
+            "Composite = `UserControl`; extended = one control; custom-drawn = `Control`",
+            "A composite control offers properties and events, not its parts"
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "What must you do after changing a base form?",
+            "Base class of a composite control?"
+          ],
+          "answers": [
+            "Build.",
+            "`UserControl`."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    },
+    {
+      "title": "Other custom controls; validation starts",
+      "topics": "5.13, 5.14",
+      "objectives": [
+        "Write an extended and a custom-drawn control",
+        "Explain Validating, CausesValidation and AutoValidate",
+        "Write validation rules in a class of their own"
+      ],
+      "notes": "Session 9 of 12 (60 min). Projector with DigitBox and MarkBar built in a test project.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "You enlarge the logo in the base form, but the derived forms still show the old size in the designer. What did you forget?",
+            "In `SubjectForm` you want the Save button to say \"Save subject\". What must you change in `EntryForm` first?",
+            "Why is `SaveRecord` `protected` and not `private`?"
+          ],
+          "answers": [
+            "To build the project: the designer shows derived forms from the compiled base.",
+            "Set `Modifiers` of `btnSave` to `Protected`, and build.",
+            "A private method cannot be overridden (C# has no private virtual method); `protected` allows overriding and still hides it from other classes."
+          ],
+          "notes": "~5 min. 5.12 'Check yourself' Q1-Q3."
+        },
+        {
+          "type": "code",
+          "title": "Extended: a digits-only text box",
+          "tag": "5.13 · Listing 5.22",
+          "code": "public class DigitBox : TextBox\n{\n    protected override void OnKeyPress(KeyPressEventArgs e)\n    {\n        bool digit = e.KeyChar >= '0' && e.KeyChar <= '9';\n        if (!digit && !char.IsControl(e.KeyChar))\n            e.Handled = true;\n        base.OnKeyPress(e);\n    }\n}",
+          "highlight": [
+            1,
+            7
+          ],
+          "callouts": [
+            "Inherits all of `TextBox`",
+            "`Handled = true`: the key is dropped"
+          ],
+          "notes": "~5 min. A class file. Build, drag a DigitBox from the Toolbox, type letters: nothing appears. Backspace is a control character, so it still works."
+        },
+        {
+          "type": "code",
+          "title": "Custom-drawn: a mark bar",
+          "tag": "5.13 · Listing 5.23 (excerpt)",
+          "code": "public MarkBar()\n{\n    ResizeRedraw = true;               // repaint when resized\n    DoubleBuffered = true;             // no flicker\n}\npublic int Mark\n{\n    get { return mark; }\n    set { mark = Math.Max(0, Math.Min(100, value)); Invalidate(); }\n}\n\nprotected override void OnPaint(PaintEventArgs e)\n{\n    base.OnPaint(e);\n    int filled = ClientSize.Width * mark / 100;\n    e.Graphics.FillRectangle(Brushes.SteelBlue, 0, 0,\n                             filled, ClientSize.Height);\n}",
+          "highlight": [
+            9,
+            15
+          ],
+          "notes": "~6 min. class MarkBar : Control, with a field int mark. OnPaint also draws a black border with DrawRectangle and the text mark + \"%\". By hand: 200 × 65 / 100 = 130 pixels. Link to 5.8: the data is a field, drawing is in OnPaint, Invalidate() repaints. Key lines: Data changed: Invalidate(); 200 px, mark 65 → 130 px."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.13 · Why validate anyway?",
+          "statement": "`DigitBox` refuses letters **while typing**, but a user can still **paste** \"abc\". So the form must also validate.",
+          "sub": "Demo: copy \"abc\" from Notepad and press Ctrl+V in the DigitBox.",
+          "notes": "~4 min. Do the paste demo. OnKeyPress sees typed keys only, not text arriving from the clipboard. This leads into 5.14."
+        },
+        {
+          "type": "activity",
+          "title": "Your turn: UpperBox",
+          "mode": "pairs",
+          "minutes": 8,
+          "task": "Write an extended control `UpperBox` that inherits from `TextBox` and turns each typed letter into a capital (for a vehicle number). Override `OnKeyPress`; `e.KeyChar` can be assigned; `char.ToUpper` converts one character.",
+          "notes": "~8 min. Model answer: protected override void OnKeyPress(KeyPressEventArgs e) { e.KeyChar = char.ToUpper(e.KeyChar); base.OnKeyPress(e); }. Then mention: TextBox already has the property CharacterCasing. Look for such a property before you write a control."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.14 · Definitions",
+          "statement": "**Input validation** checks data before it is used. **Field validation** checks one control when the user leaves it or presses Save. **`ErrorProvider`** shows a small red icon beside a control.",
+          "sub": "WinForms has no validator controls; ASP.NET has them (Unit 7).",
+          "notes": "~2 min. Hook: the clerk types '1 8' as the age and a nine-digit mobile number. If it is saved, someone corrects it for months. The user sees the ErrorProvider message when the mouse rests on the icon. Here the job is done by ErrorProvider and the events Validating and Validated."
+        },
+        {
+          "type": "diagram",
+          "title": "When the user leaves a text box",
+          "tag": "5.14 · Figure 5.12",
+          "mermaid": "flowchart LR\n  L[\"User leaves txtAge\"] --> C([\"New control has<br/>CausesValidation = true?\"])\n  C -- No --> S[\"No validation now\"]\n  C -- Yes --> V[\"Validating event:<br/>your check runs\"]\n  V --> K([\"e.Cancel?\"])\n  K -- \"false\" --> OK[\"Validated event\"]\n  K -- \"true\" --> A([\"AutoValidate?\"])\n  A -- \"Prevent\" --> B[\"Focus stays in txtAge\"]\n  A -- \"Allow\" --> G[\"Focus moves,<br/>icon stays\"]",
+          "caption": "Order: Leave, Validating, Validated. Prevent / Allow = AutoValidate EnablePreventFocusChange / EnableAllowFocusChange.",
+          "notes": "~5 min. Walk the path twice: once with a good age, once with a bad one. Validating's parameter is CancelEventArgs; with e.Cancel = true the value is refused and Validated does not come."
+        },
+        {
+          "type": "table",
+          "title": "AutoValidate: what happens after a refusal",
+          "tag": "5.14 · AutoValidate",
+          "headers": [
+            "AutoValidate",
+            "Effect"
+          ],
+          "rows": [
+            [
+              "EnablePreventFocusChange",
+              "User cannot leave a wrong control (the default)"
+            ],
+            [
+              "EnableAllowFocusChange",
+              "User may go on and correct it later"
+            ],
+            [
+              "Disable",
+              "No check on leaving; only when code asks"
+            ],
+            [
+              "Inherit",
+              "Takes the setting of the container"
+            ]
+          ],
+          "mono": [
+            0
+          ],
+          "highlight_rows": [
+            2
+          ],
+          "caption": "Locking the user in one box is annoying, so EnableAllowFocusChange is usually kinder.",
+          "notes": "~4 min. AutoValidate is a property of the form."
+        },
+        {
+          "type": "code",
+          "title": "CausesValidation and ValidateChildren",
+          "tag": "5.14 · Two more tools",
+          "code": "private void btnSave_Click(object sender, EventArgs e)\n{\n    if (!ValidateChildren()) return;   // check every box again\n    MessageBox.Show(\"Saved: \" + txtName.Text.Trim());\n}",
+          "highlight": [
+            3
+          ],
+          "notes": "~4 min. With EnableAllowFocusChange, wrong values can still be on the form when Save is pressed; ValidateChildren catches them. Without CausesValidation = false on Cancel, the user cannot reach Cancel with a wrong value in the box.",
+          "callouts": [
+            "`CausesValidation`: moving **to** a control validates",
+            "Set it `false` on **Cancel** and **Help**",
+            "**`ValidateChildren()`**: raises `Validating` for all boxes again",
+            "Returns `false` if any refused"
+          ]
+        },
+        {
+          "type": "code",
+          "title": "The rules, without any window",
+          "tag": "5.14 · Listing 5.24 (excerpt)",
+          "code": "public static string CheckAge(string text)\n{\n    int age;\n    if (!int.TryParse(text, out age))\n        return \"Age must be a whole number.\";\n    if (age < 16 || age > 60) return \"Age must be from 16 to 60.\";\n    return \"\";\n}\n\npublic static string CheckMobile(string text)\n{\n    bool good = text.Length == 10 && text[0] == '9';\n    foreach (char c in text)\n    {\n        if (c < '0' || c > '9') good = false;\n    }\n    return good ? \"\" : \"Mobile must be 10 digits and start with 9.\";\n}",
+          "highlight": [
+            4,
+            6,
+            12
+          ],
+          "notes": "~6 min. Write StudentRules together on the board. CheckName returns \"Name is required.\" when text.Trim() is empty. Ask students to propose limit values for age (15, 16, 60, 61) and mobile before the next slide. Key lines: Empty string = good; Otherwise: the message for the user; CheckName: required, not blank."
+        },
+        {
+          "type": "table",
+          "title": "Good tests include the limits",
+          "tag": "5.14 · StudentRules results",
+          "headers": [
+            "Call",
+            "Result"
+          ],
+          "rows": [
+            [
+              "CheckName(\"  \")",
+              "Name is required."
+            ],
+            [
+              "CheckAge(\"16\")",
+              "(empty: accepted)"
+            ],
+            [
+              "CheckAge(\"15\")",
+              "Age must be from 16 to 60."
+            ],
+            [
+              "CheckAge(\"1 8\")",
+              "Age must be a whole number."
+            ],
+            [
+              "CheckMobile(\"9812345678\")",
+              "(empty: accepted)"
+            ],
+            [
+              "CheckMobile(\"981234567\")",
+              "Mobile must be 10 digits and start with 9."
+            ]
+          ],
+          "reveal": true,
+          "mono": [
+            0
+          ],
+          "caption": "All six were run. The rules are in their own class: testable without a window, reusable.",
+          "notes": "~6 min (1 per row). Before each row: accepted or refused, and which message? Compare with the students' proposed limits."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "Extended control: inherit one control, override `OnKeyPress`",
+            "Custom-drawn: inherit `Control`, draw in `OnPaint`, `Invalidate()`",
+            "`Validating` + `e.Cancel` refuses; `ErrorProvider` shows where",
+            "`CausesValidation = false` on Cancel; `AutoValidate` on the form",
+            "Rules in their own class return a message or \"\""
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "Which kind of control is `DigitBox`?",
+            "On which button do you set `CausesValidation` to `false`?"
+          ],
+          "answers": [
+            "Extended.",
+            "Cancel or Help."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    },
+    {
+      "title": "Validation in use; delegates",
+      "topics": "5.14, 5.15",
+      "objectives": [
+        "Test a validating form with tricky values",
+        "Explain why Save must call ValidateChildren()",
+        "Pass a method as a value with a delegate"
+      ],
+      "notes": "Session 10 of 12 (60 min), in the lab. RegisterForm (Listing 5.25) built on each PC before the session, or given as a starter project.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "A user has typed \"abc\" as the age and wants to press Cancel, but nothing happens. `AutoValidate` was not changed. Which property is wrong, and on which control?",
+            "Why are the rules in a class of their own and not in the handlers?",
+            "What would go wrong if the handler called `SetError` only when the value is bad?"
+          ],
+          "answers": [
+            "`CausesValidation` of the Cancel button is still `true`, so moving to it validates the age, which refuses.",
+            "They can be tested without a window and reused (another form, a web page); the handlers stay short.",
+            "The icon would never go away; after a correction `SetError` with \"\" must remove it."
+          ],
+          "notes": "~5 min. 5.14 'Check yourself' Q1-Q3."
+        },
+        {
+          "type": "code",
+          "title": "RegisterForm: three checks and a way out",
+          "tag": "5.14 · Listing 5.25 (excerpt)",
+          "code": "private bool Refuse(Control box, string message)\n{\n    errors.SetError(box, message);\n    return message != \"\";\n}\n\nprivate void txtAge_Validating(object sender, CancelEventArgs e)\n{\n    e.Cancel = Refuse(txtAge, StudentRules.CheckAge(txtAge.Text));\n}\n\nprivate void RegisterForm_FormClosing(object sender,\n                                      FormClosingEventArgs e)\n{\n    e.Cancel = false;\n}",
+          "highlight": [
+            3,
+            9,
+            15
+          ],
+          "notes": "~2 min. Form: AutoValidate EnableAllowFocusChange; txtName, txtAge (MaxLength 3), txtMobile (MaxLength 10) each with Validating; btnSave calls ValidateChildren(); btnCancel has CausesValidation False and calls Close(); an ErrorProvider named errors. Key lines: One call shows or clears; AutoValidate: EnableAllowFocusChange; Cancel: CausesValidation = False."
+        },
+        {
+          "type": "table",
+          "title": "Attack the form: predict first",
+          "tag": "5.14 · In-class activity",
+          "headers": [
+            "Box",
+            "Value",
+            "Accepted or refused?"
+          ],
+          "rows": [
+            [
+              "Age",
+              "`017`",
+              ""
+            ],
+            [
+              "Age",
+              "`18` with a space first",
+              ""
+            ],
+            [
+              "Age",
+              "`+18`",
+              ""
+            ],
+            [
+              "Age",
+              "`-20`",
+              ""
+            ],
+            [
+              "Age",
+              "`6.5`",
+              ""
+            ],
+            [
+              "Age",
+              "`61`",
+              ""
+            ],
+            [
+              "Age",
+              "१८ (Devanagari digits)",
+              ""
+            ],
+            [
+              "Mobile",
+              "`98123 4567`",
+              ""
+            ],
+            [
+              "Mobile",
+              "`8812345678`",
+              ""
+            ]
+          ],
+          "notes": "~2 min. Step 1 of the activity (shortened from 3 min): each pair writes accepted or refused for every row on the fill-in sheet. No answers yet."
+        },
+        {
+          "type": "activity",
+          "title": "Attack the form",
+          "mode": "pairs",
+          "minutes": 12,
+          "steps": [
+            "Type each value in `RegisterForm`; leave the box; note the result",
+            "Find one more value the form **should refuse but accepts**"
+          ],
+          "notes": "~12 min. Steps 2 and 3 of the activity (9 + 3 min). Walk round; check that pairs really leave the box (Tab), or Validating does not come. Good finds: the name 123, the mobile 9000000000."
+        },
+        {
+          "type": "table",
+          "title": "Attack the form: results",
+          "tag": "5.14 · Results",
+          "headers": [
+            "Box",
+            "Value",
+            "Result"
+          ],
+          "rows": [
+            [
+              "Age",
+              "`017`",
+              "Accepted as 17"
+            ],
+            [
+              "Age",
+              "`18` with a space first",
+              "Accepted"
+            ],
+            [
+              "Age",
+              "`+18`",
+              "Accepted"
+            ],
+            [
+              "Age",
+              "`-20`",
+              "Refused: range"
+            ],
+            [
+              "Age",
+              "`6.5`",
+              "Refused: whole number"
+            ],
+            [
+              "Age",
+              "`61`",
+              "Refused: range"
+            ],
+            [
+              "Age",
+              "१८ (Devanagari digits)",
+              "Refused: whole number"
+            ],
+            [
+              "Mobile",
+              "`98123 4567`",
+              "Refused"
+            ],
+            [
+              "Mobile",
+              "`8812345678`",
+              "Refused"
+            ]
+          ],
+          "caption": "Step 4: which control would make the age rows unnecessary?",
+          "notes": "~4 min. Results come from running StudentRules; the icons need the lab check [verify]. Whole class step 4: answer, a NumericUpDown with limits 16 and 60. Then: prevention is better than a message (NumericUpDown, DateTimePicker, DropDownList, MaxLength, MaskedTextBox)."
+        },
+        {
+          "type": "question",
+          "tag": "5.14 · ConcepTest 3",
+          "question": "In a form like `RegisterForm`, Save does *not* call `ValidateChildren()`. The user fills in the name and mobile, never enters the age box, and clicks Save. What happens?",
+          "options": [
+            "The record is saved without an age",
+            "The icon appears beside the age",
+            "The focus jumps to the age box",
+            "An exception"
+          ],
+          "answer": "A",
+          "explain": "`Validating` comes only when a control loses the focus. A box never visited was never checked.",
+          "notes": "~8 min. Vote, pairs, re-vote. Beliefs: B, Validating comes for every box on each click; C, WinForms searches for empty boxes; D, an empty text box is an error in itself."
+        },
+        {
+          "type": "activity",
+          "title": "Feel the trap",
+          "mode": "pairs",
+          "minutes": 5,
+          "steps": [
+            "Delete the `AutoValidate` setting and the `FormClosing` handler",
+            "Type `abc` as the age",
+            "Try to reach another box; try the X button",
+            "Put both back; try again"
+          ],
+          "notes": "~5 min. Without them the user is locked in the age box and cannot close the window with X (the closing validates the active control). Cancel still works because of CausesValidation = False. A modal dialog does not validate when closed, so it does not need this handler."
+        },
+        {
+          "type": "warning",
+          "title": "Validating handlers are not enough",
+          "tag": "5.14 · Common mistake",
+          "wrong": {
+            "text": "\"Each box has a `Validating` handler, so Save is safe.\""
+          },
+          "right": {
+            "text": "`Validating` comes only when a box **loses** the focus. Call **`ValidateChildren()`** in Save."
+          },
+          "notes": "~2 min. This is the third 'hardest idea' of the unit: a box that was never visited was never validated."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.15 · Definitions",
+          "statement": "A **delegate** is a type whose objects refer to methods with one parameter list and return type. An **event** is a delegate-based member through which a **publisher** tells its **subscribers** that something happened.",
+          "sub": "C#'s type-safe form of a function pointer in C.",
+          "notes": "~3 min. Hook: you have written btnAdd.Click += … many times. What exactly does += store? Sticking point analogy: a delegate is a list of phone numbers; raising the event calls each number in turn."
+        },
+        {
+          "type": "code",
+          "title": "Predict: a method as a value",
+          "tag": "5.15 · Listing 5.26",
+          "code": "delegate int PriceRule(int price);\n\nclass Program\n{\n    static int StudentPrice(int p) { return p * 90 / 100; }\n    static int StaffPrice(int p) { return p; }\n\n    static void Print(string who, PriceRule rule)\n    {\n        Console.WriteLine(who + \": Rs. \" + rule(200));\n    }\n\n    static void Main()\n    {\n        Print(\"Student\", StudentPrice);\n        Print(\"Staff\", StaffPrice);\n    }\n}",
+          "highlight": [
+            1,
+            10,
+            15
+          ],
+          "callouts": [
+            "Declares the method shape",
+            "Calling the delegate calls the method",
+            "Pass the name, without ( )"
+          ],
+          "notes": "~6 min. Students write the two output lines before you run DelegateDemo. (namespace DelegateDemo and using System are left out.)"
+        },
+        {
+          "type": "concept",
+          "title": "The output, and what it means",
+          "tag": "5.15 · Listing 5.26 output",
+          "points": [
+            "`Print` does not know which rule it gets",
+            "A `Button` does not know your form either",
+            "It only calls the methods it was given"
+          ],
+          "code": "Student: Rs. 180\nStaff: Rs. 200",
+          "split": 0.55,
+          "notes": "~3 min. 200 × 90 / 100 = 180. Real output of the compiled program."
+        },
+        {
+          "type": "code",
+          "title": "The standard pattern: EventHandler",
+          "tag": "5.15 · EventHandler",
+          "code": "delegate void EventHandler(object sender, EventArgs e);\ndelegate void EventHandler<T>(object sender, T e);",
+          "notes": "~3 min. Most WinForms events use these ready-made delegate types; T carries extra data. Because only += and -= are allowed outside, no other class can raise the event or delete all subscribers.",
+          "callouts": [
+            "`sender`: who raised it; cast: `(Button)sender`",
+            "`e`: details (`MouseEventArgs`: `X`, `Y`)",
+            "`+=` adds a subscriber, `-=` removes one",
+            "Outside the class: nothing else allowed"
+          ]
+        },
+        {
+          "type": "summary",
+          "points": [
+            "Test with tricky values: spaces, signs, other digits, limits",
+            "Save must call **`ValidateChildren()`**",
+            "`AutoValidate` + `FormClosing` keep the user from being locked in",
+            "A **delegate** refers to methods; an **event** is a guarded delegate"
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "Why call `ValidateChildren()` in Save?",
+            "What does a delegate refer to?"
+          ],
+          "answers": [
+            "Boxes never visited were not checked.",
+            "Methods."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    },
+    {
+      "title": "Events and local exception handling",
+      "topics": "5.15, 5.16",
+      "objectives": [
+        "Raise your own event and predict the order of subscribers",
+        "Name the types and order of WinForms events",
+        "Catch file errors in the handler with useful messages"
+      ],
+      "notes": "Session 11 of 12 (60 min). Projector; EventDemo, PinForm and MarksForm ready; the interactive page event-subscribers.html; three test files (good, with 'absent', locked).",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "`btnSave.Click += btnSave_Click();` does not compile. What is wrong?",
+            "Why does `Sell(6)` in Listing 5.27 not throw a `NullReferenceException`, although nobody subscribed?"
+          ],
+          "answers": [
+            "The brackets call the method, and its `void` result cannot be added. Write `btnSave.Click += btnSave_Click;`.",
+            "The operator `?.` tests the event first. It is `null`, so `Invoke` is not called."
+          ],
+          "notes": "~5 min. 5.15 'Check yourself' Q1, Q3. Q3 refers to Listing 5.27, which is the next slide; let students guess, then confirm with the code."
+        },
+        {
+          "type": "code",
+          "title": "Your own event, with two subscribers",
+          "tag": "5.15 · Listing 5.27 (excerpt)",
+          "code": "class StockItem                                 // publisher\n{\n    private int left = 10;\n    public event EventHandler<StockEventArgs> LowStock;\n    public void Sell(int n)\n    {\n        left -= n;\n        Console.WriteLine(\"Sold \" + n + \", left \" + left);\n        if (left < 5)\n            LowStock?.Invoke(this, new StockEventArgs(left));\n    }\n}\n// Main:\nnoodles.Sell(6);\nnoodles.LowStock += TellOwner;  noodles.LowStock += OrderMore;\nnoodles.Sell(1);\nnoodles.LowStock -= TellOwner;\nnoodles.Sell(1);",
+          "highlight": [
+            4,
+            10,
+            15
+          ],
+          "callouts": [
+            "`?.`: only if not `null`",
+            "TellOwner: \"  Owner: only … left\"",
+            "OrderMore: \"  Order: (10 − left) packets\""
+          ],
+          "notes": "~5 min. StockEventArgs carries Left. Students predict the six output lines before the next slide. The two += lines are separate in the notes."
+        },
+        {
+          "type": "concept",
+          "title": "What was printed",
+          "tag": "5.15 · Listing 5.27 output",
+          "points": [
+            "Subscribers run **in the order added**",
+            "`-=` removes one; the other stays",
+            "`StockItem` knows nothing about owners"
+          ],
+          "code": "Sold 6, left 4\nSold 1, left 3\n  Owner: only 3 left\n  Order: 7 packets\nSold 1, left 2\n  Order: 8 packets",
+          "highlight": [
+            3,
+            4
+          ],
+          "split": 0.45,
+          "notes": "~4 min. Real output. Then project event-subscribers.html: write add OrderMore, add TellOwner, add TellOwner again, noodles.Sell(7). Predict how many lines and in what order, then step through the list of methods."
+        },
+        {
+          "type": "diagram",
+          "title": "Publisher, delegate and subscribers",
+          "tag": "5.15 · Figure 5.13",
+          "mermaid": "flowchart LR\n  P[\"StockItem<br/>raises LowStock\"] --> D[\"Delegate:<br/>list of methods\"]\n  D --> S1[\"TellOwner(sender, e)\"]\n  D --> S2[\"OrderMore(sender, e)\"]",
+          "caption": "A third subscriber can be added without changing StockItem.",
+          "notes": "~3 min. An event is a guarded list of methods: the publisher raises it, subscribers join with += and leave with -=."
+        },
+        {
+          "type": "question",
+          "tag": "5.15 · ConcepTest 4",
+          "question": "Handlers `A` and `B` print their names. The code runs `E += A; E += B; E += A; E -= A;` and raises `E`. What is printed?",
+          "options": [
+            "`A B`",
+            "`B`",
+            "`A B A`",
+            "`B A`"
+          ],
+          "answer": "A",
+          "explain": "`-=` removes the **last** copy of `A`, so the list is A, B.",
+          "notes": "~8 min. Vote, pairs, re-vote. Beliefs: B, -= removes all copies; C, -= does nothing; D, -= removes the first copy. (Checked by running the logic as console code.)"
+        },
+        {
+          "type": "table",
+          "title": "Types of events in WinForms",
+          "tag": "5.15 · Types",
+          "headers": [
+            "Type",
+            "Examples",
+            "Details in e"
+          ],
+          "rows": [
+            [
+              "Mouse",
+              "Click, MouseMove, MouseDown, DoubleClick",
+              "X, Y, Button"
+            ],
+            [
+              "Keyboard",
+              "KeyDown, KeyPress, KeyUp",
+              "KeyCode; KeyChar in KeyPress"
+            ],
+            [
+              "Focus, validation",
+              "Enter, Leave, Validating, Validated",
+              "Cancel in Validating"
+            ],
+            [
+              "Change of value",
+              "TextChanged, CheckedChanged",
+              "none"
+            ],
+            [
+              "Form life",
+              "Load, Shown, FormClosing, FormClosed",
+              "CloseReason, Cancel"
+            ],
+            [
+              "System",
+              "Paint, Resize, Tick",
+              "Graphics in Paint"
+            ]
+          ],
+          "notes": "~4 min. X, Y and Button are only in the events named Mouse…; SelectedIndexChanged is also a change-of-value event."
+        },
+        {
+          "type": "concept",
+          "title": "The order is often asked in exams",
+          "tag": "5.15 · Order of events",
+          "points": [
+            "Form opens: constructor, `Load`, `Activated`, `Shown`",
+            "Form closes: `FormClosing` (can cancel), `FormClosed`",
+            "One typed key: `KeyDown`, `KeyPress`, `KeyUp`",
+            "F1, arrows: **no** `KeyPress`",
+            "One click: `MouseDown`, `Click`, `MouseClick`, `MouseUp`"
+          ],
+          "notes": "~3 min. Fill lists in Load. KeyPreview = true lets the form see most keys first (not keys that move the focus or press AcceptButton/CancelButton): good for shortcuts that work everywhere."
+        },
+        {
+          "type": "code",
+          "title": "One handler for ten buttons",
+          "tag": "5.15 · Listing 5.28",
+          "code": "private void digit_Click(object sender, EventArgs e)\n{\n    Button pressed = (Button)sender;\n    if (txtPin.TextLength < 4)\n        txtPin.Text += pressed.Text;\n}\n\nprivate void PinForm_KeyDown(object sender, KeyEventArgs e)\n{\n    if (e.KeyCode == Keys.Escape)\n    {\n        txtPin.Clear();\n        e.Handled = true;\n    }\n}",
+          "highlight": [
+            3,
+            10
+          ],
+          "callouts": [
+            "`sender` tells which button",
+            "Form `KeyPreview: True`"
+          ],
+          "notes": "~5 min. PinForm: txtPin ReadOnly; btn1, btn2, btn3 … all with Click: digit_Click (select all the digit buttons together and type digit_Click once on the Events page). Demo: click four digits; press Esc: the box empties [verify]."
+        },
+        {
+          "type": "code",
+          "title": "Same thing in VB.NET: Handles",
+          "tag": "5.15 · Listing 5.29 (excerpt)",
+          "code": "Public Class GreetFormVb\n    Inherits Form\n\n    Private txtName As New TextBox()\n    Private lblResult As New Label()\n    Private WithEvents btnGreet As New Button()\n\n    Private Sub btnGreet_Click(sender As Object, e As EventArgs) _\n            Handles btnGreet.Click\n        lblResult.Text = \"Namaste, \" & txtName.Text & \"!\"\n    End Sub\nEnd Class",
+          "highlight": [
+            6,
+            9
+          ],
+          "notes": "~3 min. The greeting form of 5.1 as one VB class (the constructor that sets Text and positions is left out here). One method may list several events: Handles btn1.Click, btn2.Click. Misconception: 'my handler runs twice' usually means it was connected twice (designer plus your own +=). Key lines: WithEvents on the variable; Handles on the method; AddHandler / RemoveHandler = += / -=."
+        },
+        {
+          "type": "bigidea",
+          "tag": "5.16 · Definition",
+          "statement": "WinForms uses the same `try`, `catch`, `finally`, `throw` on **two levels**: **locally**, in the handler that knows what to do, and **globally**, for exceptions nobody caught.",
+          "sub": "No code of yours stands above a handler: the message loop called it.",
+          "notes": "~2 min. Hook: the clerk opens a marks file, the pen drive has been removed, and the program disappears with two hours of typing. Put try in handlers that touch the outside world: files, databases, networks, printers."
+        },
+        {
+          "type": "code",
+          "title": "The class throws; it shows nothing",
+          "tag": "5.16 · Listing 5.30",
+          "code": "public static decimal Average(string[] lines)\n{\n    if (lines.Length == 0)\n        throw new FormatException(\"The file is empty.\");\n    decimal sum = 0;\n    foreach (string line in lines)\n        sum += int.Parse(line);\n    return Math.Round(sum / lines.Length, 2);\n}",
+          "highlight": [
+            4,
+            7
+          ],
+          "notes": "~3 min. MarksFile is a static class. By hand: (80 + 65 + 90) / 3 = 235 / 3 = 78.33. All four results were run. The class throws and does not show a message box, because it does not know who called it.",
+          "callouts": [
+            "`{\"80\", \"65\", \"90\"}` → **78.33**",
+            "`{\"80\", \"absent\"}` → `FormatException`",
+            "`{\"99999999999\"}` → `OverflowException`",
+            "Empty → `FormatException`"
+          ]
+        },
+        {
+          "type": "code",
+          "title": "Catch it where you know what to say",
+          "tag": "5.16 · Listing 5.31 (excerpt)",
+          "code": "try\n{\n    string[] lines = File.ReadAllLines(dialog.FileName);\n    lblAverage.Text = \"Average: \" + MarksFile.Average(lines);\n}\ncatch (Exception ex) when (ex is FormatException\n                           || ex is OverflowException)\n{\n    ShowProblem(\n        \"Each line must hold one whole number of normal size.\");\n}\ncatch (IOException ex)\n{ ShowProblem(\"The file cannot be read. \" + ex.Message); }\ncatch (UnauthorizedAccessException)     // not an IOException\n{\n    ShowProblem(\"You have no permission to read this file.\");\n}",
+          "highlight": [
+            6,
+            12,
+            14
+          ],
+          "notes": "~6 min. Inside btnOpen_Click, after an OpenFileDialog (Filter Text files|*.txt) returned OK, in a using block. ShowProblem shows a MessageBox with a Warning icon. An exception filter runs the block only if the condition is true: here one block serves two types. Key lines: when: an exception filter; Messages say what to do; The form stays open."
+        },
+        {
+          "type": "activity",
+          "title": "Which catch runs?",
+          "mode": "class",
+          "minutes": 4,
+          "steps": [
+            "A good file: 80, 65, 90",
+            "A file with the line `absent`",
+            "A file open and locked in another program"
+          ],
+          "notes": "~4 min. Predict first, then run MarksForm. Good: Average: 78.33. absent: 'Each line must hold one whole number of normal size.' Locked: 'The file cannot be read.' plus the system message (IOException) [verify]. Every time the form stays open."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "Subscribers run in the order added; `-=` removes the last copy",
+            "`sender` is the object that raised the event",
+            "Exam orders: `Load` … `Shown`; `KeyDown`, `KeyPress`, `KeyUp`",
+            "Catch expected file errors **in the handler**, with a helpful message"
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "What is `sender`?",
+            "Where do you catch an unreadable file?"
+          ],
+          "answers": [
+            "The object that raised the event.",
+            "In the handler that opens it."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    },
+    {
+      "title": "Safety net and the Canteen program",
+      "topics": "5.16",
+      "objectives": [
+        "Add global exception handlers before Application.Run",
+        "Test the logic first, without a window",
+        "Build the canteen billing window from the whole unit"
+      ],
+      "notes": "Session 12 of 12 (60 min), in the lab. Give students CanteenForm with the controls already placed if typing is slow. Saving and the clock can be homework.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "questions": [
+            "Why must the global handlers be connected *before* `Application.Run`?",
+            "The database of Unit 6 will sometimes be offline. Would you handle this in the Save handler or in `ThreadException`? Why?"
+          ],
+          "answers": [
+            "`Run` does not return until the main form closes, so handlers connected after it come too late.",
+            "In the Save handler: the failure is expected, and only it knows what was being saved; it can keep the data and offer another try. `ThreadException` is for surprises."
+          ],
+          "notes": "~5 min. 5.16 'Check yourself' Q1, Q2. Q1 is new: let students reason from Session 1 (what does Run do?)."
+        },
+        {
+          "type": "table",
+          "title": "Two global safety nets",
+          "tag": "5.16 · Level 2",
+          "headers": [
+            "",
+            "Application.ThreadException",
+            "AppDomain…UnhandledException"
+          ],
+          "rows": [
+            [
+              "Covers",
+              "Exceptions in UI-thread handlers",
+              "Uncaught, any thread; also before the loop"
+            ],
+            [
+              "Program goes on?",
+              "Yes",
+              "No; normally it ends"
+            ],
+            [
+              "Use",
+              "Message, log, offer to save",
+              "Last log entry"
+            ]
+          ],
+          "caption": "Without them, WinForms shows its own frightening box with Continue and Quit.",
+          "notes": "~2 min. AppDomain is the area of the process in which your .NET code runs."
+        },
+        {
+          "type": "code",
+          "title": "Program.cs with a safety net",
+          "tag": "5.16 · Listing 5.32 (excerpt)",
+          "code": "static void Main()\n{\n    Application.SetUnhandledExceptionMode(\n        UnhandledExceptionMode.CatchException);\n    Application.ThreadException += OnUiException;\n    AppDomain.CurrentDomain.UnhandledException += OnFatalException;\n    Application.EnableVisualStyles();\n    Application.SetCompatibleTextRenderingDefault(false);\n    Application.Run(new MarksForm());\n}\n\nstatic void OnUiException(object sender, ThreadExceptionEventArgs e)\n{\n    Log(e.Exception.ToString());\n    MessageBox.Show(\n        \"Something went wrong. Please save your work and restart.\");\n}",
+          "highlight": [
+            5,
+            6,
+            9
+          ],
+          "notes": "~3 min. Class ProgramWithNet, [STAThread]. OnFatalException only logs: the program will end. Log writes to Path.Combine(Path.GetTempPath(), \"marks-errors.log\"). With F5 the debugger may stop at the faulty line first. Lab check: put throw new Exception(\"test\"); first in btnOpen_Click [verify]. Key lines: Connected **before** Run; Log appends to marks-errors.log; Test with **Ctrl+F5**, not F5."
+        },
+        {
+          "type": "diagram",
+          "title": "Route of an exception",
+          "tag": "5.16 · Figure 5.14",
+          "mermaid": "flowchart LR\n  X[\"Exception thrown\"] --> A([\"Matching catch<br/>in your code?\"])\n  A -- Yes --> L[\"Handled locally,<br/>form goes on\"]\n  A -- No --> B([\"In an event handler<br/>on the UI thread?\"])\n  B -- Yes --> T[\"Application.<br/>ThreadException\"]\n  T --> R[\"Log, message,<br/>loop goes on\"]\n  B -- No --> U[\"AppDomain.<br/>UnhandledException\"]\n  U --> E[\"Log, program ends\"]",
+          "caption": "Recover in the local catch; keep the global one for surprises.",
+          "notes": "~2 min. Misconception: 'With Application.ThreadException I need no try anywhere.' The global handler does not know what the user was doing, and the work may be half done; it can only apologise and log."
+        },
+        {
+          "type": "warning",
+          "title": "The global handler cannot recover",
+          "tag": "5.16 · Common mistake",
+          "wrong": {
+            "text": "\"With the global `ThreadException` handler I need no `try` anywhere.\""
+          },
+          "right": {
+            "text": "It does not know what the user was doing; it can only apologise and log. **Catch what you expect** in the handler; log the unexpected globally."
+          },
+          "notes": "~1 min. Key idea of 5.16."
+        },
+        {
+          "type": "code",
+          "title": "Logic first: Bill and BillLine",
+          "tag": "5.16 · Listing 5.33 (excerpt)",
+          "code": "public class BillLine\n{\n    public string Item { get; }   public int Price { get; }\n    public int Quantity { get; }\n    public int Amount => Price * Quantity;\n    public override string ToString()\n    { return Item + \" x \" + Quantity + \" = Rs. \" + Amount; }\n}\npublic static class Bill\n{\n    public static decimal Total(IEnumerable<BillLine> lines,\n                                bool student)\n    {\n        decimal sum = 0;\n        foreach (BillLine line in lines) sum += line.Amount;\n        return student ? sum * 90 / 100 : sum;  // 10% less\n    }\n}",
+          "highlight": [
+            6,
+            16
+          ],
+          "callouts": [
+            "`ToString` = the list line",
+            "Testable without a window"
+          ],
+          "notes": "~4 min. IEnumerable<BillLine> means anything that foreach can walk through and that gives BillLine objects. The constructor BillLine(string item, int price, int quantity) is folded into a comment here."
+        },
+        {
+          "type": "concept",
+          "title": "Run BillTest: no window needed",
+          "tag": "5.16 · Listing 5.34",
+          "points": [
+            "Tea 20 × 3, Momo 120 × 2",
+            "60 + 240 = **300**",
+            "300 × 90 / 100 = **270**",
+            "Right? Then build the window"
+          ],
+          "code": "Tea x 3 = Rs. 60\nMomo x 2 = Rs. 240\nStaff: 300\nStudent: 270",
+          "split": 0.5,
+          "notes": "~3 min. A separate Console App (.NET Framework) project; add Bill.cs with Project > Add Existing Item. The output is real. The order the unit recommends: logic, then its test, then the window."
+        },
+        {
+          "type": "concept",
+          "title": "The canteen billing window",
+          "tag": "5.16 · Mini-application",
+          "points": [
+            "Menu File: New bill, Save bill…, Exit",
+            "Radio group Customer: Student, Staff",
+            "`cboItem` (DropDownList), `nudQuantity` 1–50",
+            "`lstBill` with context menu Remove line",
+            "`tmrClock` 1000 ms in the status line"
+          ],
+          "code": "+-- Canteen billing ------------- _ [] X +\n| File                                   |\n| +- Customer --------------+            |\n| | (o) Student   ( ) Staff |            |\n| +-------------------------+            |\n| Item: [Momo |v] Qty: [2 |^v] [ Add ]   |\n| +------------------------------------+ |\n| | Tea x 3 = Rs. 60                   | |\n| | Momo x 2 = Rs. 240                 | |\n| +------------------------------------+ |\n| Total: Rs. 270                         |\n|----------------------------------------|\n| 10:42:15 AM                            |\n+----------------------------------------+",
+          "split": 0.42,
+          "notes": "~3 min. The full controls table is in the notes (Listing 5.35): AcceptButton btnAdd; items Tea, Samosa, Momo; an ErrorProvider; lblTotal; lblClock is a ToolStripStatusLabel."
+        },
+        {
+          "type": "code",
+          "title": "Add a line and show the total",
+          "tag": "5.16 · Listing 5.35 (excerpt)",
+          "code": "private int[] prices = { 20, 30, 120 };\n\nprivate void btnAdd_Click(object sender, EventArgs e)\n{\n    int i = cboItem.SelectedIndex;\n    errors.SetError(cboItem, i < 0 ? \"Choose an item.\" : \"\");\n    if (i < 0) return;\n    lstBill.Items.Add(new BillLine(cboItem.Text, prices[i],\n                                   (int)nudQuantity.Value));\n    ShowTotal();\n}\n\nprivate void ShowTotal()\n{\n    decimal total = Bill.Total(lstBill.Items.Cast<BillLine>(),\n                               radStudent.Checked);\n    lblTotal.Text = \"Total: Rs. \" + total;\n}",
+          "highlight": [
+            6,
+            8,
+            15
+          ],
+          "callouts": [
+            "Validation with `ErrorProvider`",
+            "The list stores `BillLine` objects",
+            "`Cast` needs `using System.Linq;`"
+          ],
+          "notes": "~5 min. mnuRemove_Click removes lstBill.SelectedIndex if >= 0, then ShowTotal(); mnuNew_Click clears the list; radStudent_CheckedChanged calls ShowTotal(); tmrClock_Tick shows DateTime.Now.ToLongTimeString(). The list needs no second list behind it."
+        },
+        {
+          "type": "activity",
+          "title": "Lab: build CanteenForm",
+          "mode": "individual",
+          "minutes": 20,
+          "steps": [
+            "Add `Bill.cs` (Listing 5.33)",
+            "Item, quantity, **Add**, list; then `ShowTotal`",
+            "Radio buttons Student / Staff in a group box",
+            "Menus: File and the context menu **Remove line**",
+            "Test: 3 Tea, 2 Momo → Rs. 270; Staff → Rs. 300",
+            "If time: Save (try/catch) and the clock"
+          ],
+          "notes": "~20 min. Order from the guide: item, quantity, Add, list; then radio buttons; then menus. Expected after Remove line: the total updates; Save writes a text file [verify]. Fast students: the Your turn in the notes, cmsBill_Opening with mnuRemove.Enabled = lstBill.SelectedIndex >= 0."
+        },
+        {
+          "type": "code",
+          "title": "Save: expected failures caught locally",
+          "tag": "5.16 · Listing 5.35 (mnuSave_Click)",
+          "code": "string text = string.Join(Environment.NewLine,\n                          lstBill.Items.Cast<BillLine>());\ntry\n{\n    File.WriteAllText(dialog.FileName,\n                      text + Environment.NewLine + lblTotal.Text);\n}\ncatch (Exception ex) when (ex is IOException\n                           || ex is UnauthorizedAccessException)\n{\n    MessageBox.Show(\"The bill was not saved. \" + ex.Message);\n}",
+          "highlight": [
+            8
+          ],
+          "notes": "~2 min. Inside a using block with a SaveFileDialog (Filter Text files|*.txt) that returned OK. Key lines: One block, two exception types."
+        },
+        {
+          "type": "activity",
+          "title": "Case study: the clinic in Dharan (Q15)",
+          "mode": "groups",
+          "minutes": 5,
+          "steps": [
+            "(a) The window freezes a minute each morning (5,000 files)",
+            "(b) Network folder offline: .NET error box, data lost",
+            "(c) Fifteen forms with the same copied header and Save",
+            "(d) The age box accepts \"abc\"",
+            "(e) A reminder form opened with `Show()` ten times"
+          ],
+          "notes": "~5 min. Read together; each group names the section that solves each problem. Homework: evaluate each and write short C# for (b), (d), (e). Hints: (a) Timer in steps or BackgroundWorker/async (5.1, 5.9); (b) try/catch in the handler plus a global log (5.16); (c) form inheritance (5.12); (d) Validating + ErrorProvider or NumericUpDown (5.14); (e) the field with null/IsDisposed test (5.11)."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "Connect global handlers **before** `Application.Run`",
+            "`ThreadException`: the loop goes on; `UnhandledException`: log, then the end",
+            "Logic in its own class, tested first in a console project",
+            "The canteen window joins controls, menus, timer, validation and exceptions"
+          ],
+          "notes": "~2 min."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "Which event receives uncaught exceptions on the UI thread?",
+            "Why is `Bill` a separate class?"
+          ],
+          "answers": [
+            "`Application.ThreadException`.",
+            "It can be tested without a window."
+          ],
+          "notes": "~3 min."
+        }
+      ]
+    }
+  ]
+}

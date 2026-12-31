@@ -1,0 +1,11 @@
+{
+ "score": 8,
+ "verdict": "PASS",
+ "issues": [
+  {"severity": "major", "where": "Session 1, slide 15 (Figure 4.2 diagram)", "problem": "The LR flowchart with two subgraphs rendered as a tall, narrow figure. Box text was tiny and hard to read from the back of the room.", "fix": "Changed to flowchart TB with 'direction LR' inside each subgraph: the stack row sits on top, the heap row below, and the figure fills the slide. Content is the same as the notes' figure.", "fixed": true},
+  {"severity": "minor", "where": "Session 5, slide 82 (Figure 4.6 class diagram)", "problem": "The class diagram was small, with labels about 8 pt.", "fix": "Added 'direction LR'. The diagram is now about twice the size; the classes and arrows are unchanged.", "fixed": true},
+  {"severity": "minor", "where": "Session 2, slide 25 (Figure 4.3 state diagram)", "problem": "The state diagram was small and placed in the upper middle of the slide.", "fix": "Added 'direction LR'. The diagram now fills the width and the labels are large.", "fixed": true},
+  {"severity": "minor", "where": "Session 2, slide 24 (identity/state/behaviour table)", "problem": "The title asked the hook question 'Two Rs. 100 notes: are they the same?' and the table answering it was on the same slide (SLIDES.md: a hook's answer never shares the question's slide).", "fix": "Retitled the slide 'Identity, state and behaviour', with the lead 'Two Rs. 100 notes: same tea, different serial numbers.'. The speaker notes now say to ask the question before showing the table.", "fixed": true},
+  {"severity": "minor", "where": "Session 3, slide 45 (Listing 4.4 part 1)", "problem": "The code excerpt stopped mid-block after 'owner = value.Trim();', leaving the set and property braces unclosed.", "fix": "Removed one blank line so the whole Owner property, with its closing braces, fits in 18 lines. Fixed the highlight line numbers and the speaker note.", "fixed": true}
+ ]
+}

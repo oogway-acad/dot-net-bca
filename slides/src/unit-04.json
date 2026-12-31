@@ -1,0 +1,1563 @@
+{
+ "unit": 4,
+ "notes": "Unit 4: Essentials of Object-Oriented Programming. Six 60-minute sessions, all with a projector and Visual Studio; Sessions 3, 5 and 6 work best in the lab. The students know OOP from C++ or Java: spend the time on what C# does differently.",
+ "map_notes": "Show the plan. Sessions 1-3: class and object, identity and struct, encapsulation. Sessions 4-6: inheritance, interfaces and polymorphism, overloading and review. The canteen payment problem from Session 1 is solved in Session 5.",
+ "sessions": [
+  {
+   "title": "Classes, constructors and memory",
+   "topics": "4.1",
+   "objectives": [
+    "Write a class with fields, a property and chained constructors",
+    "Predict when an object initialiser runs",
+    "Draw references on the stack and objects on the heap"
+   ],
+   "notes": "Session 1 of 6 (60 min). Projector with Visual Studio. Have an empty Console App (.NET Framework) ready to build Listing 4.1 live. The students know OOP from C++ or Java: spend the time on what C# does differently.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "questions": [
+      "`int b = a;` and `Student t = s;` are both assignments. What is copied in each case?",
+      "What is the difference between an instance member and a static member?",
+      "In Unit 3, why should `Main` return 1 and not 0 when the arguments are wrong?"
+     ],
+     "answers": [
+      "`int b = a;` copies the value itself. `Student t = s;` copies only the reference, so `s` and `t` lead to the same object.",
+      "An instance member belongs to each object and is used through an object. A static member belongs to the class, has one copy, and is used through the class name.",
+      "By convention 0 means success and any other number means failure, so the batch file or program that started it can see that something went wrong."
+     ],
+     "notes": "~5 min. From memory, on paper, then compare with a neighbour. Q1 returns in Figure 4.2 today; Q2 matters because Main is static but the Student methods are not."
+    },
+    {
+     "type": "concept",
+     "title": "The canteen problem",
+     "tag": "The big picture · Figure 4.1",
+     "lead": "A canteen in Biratnagar: its billing program takes **cash**.",
+     "points": [
+      "Then a mobile wallet arrives",
+      "Then bank cards, each with its own rules",
+      "Rules scattered through one long `Main`",
+      "Every new payment edits old, tested code"
+     ],
+     "mermaid": "mindmap\n  root((OOP in C#))\n    4.1 Class and object\n    4.2 Three aspects\n    4.3 Encapsulation\n    4.4 Inheritance",
+     "split": 0.55,
+     "notes": "~5 min. Tell the story. Ask: what must change when a new way to pay arrives? Take guesses, do not answer yet. The two cures: put data and the code that guards it in one class (4.1, 4.3), and let billing talk to any payment through a small agreed list of methods (4.4, Session 5). Every form, connection and web page in Units 5-7 is an object built on these ideas."
+    },
+    {
+     "type": "bigidea",
+     "tag": "4.1 · Definitions",
+     "statement": "A **class** is a type you define: the data its objects hold and the operations they offer. An **object** is one thing created from it with `new`.",
+     "sub": "A **constructor** runs at creation, gives a valid start, has the class name and no return type.",
+     "notes": "~2 min. Hook first: in C, names, semesters and attendance in three arrays; sort one and Asha gets Bikash's attendance. A class keeps one student's data together with its code. Students say the definitions back to a neighbour."
+    },
+    {
+     "type": "table",
+     "title": "The members of a class",
+     "tag": "4.1 · Members",
+     "headers": [
+      "Member",
+      "Job",
+      "C# form"
+     ],
+     "rows": [
+      [
+       "Field",
+       "Stores data",
+       "private string name;"
+      ],
+      [
+       "Property",
+       "Reads or writes data through code",
+       "public int Semester { get; set; }"
+      ],
+      [
+       "Method",
+       "Does work",
+       "public void MarkPresent() { … }"
+      ],
+      [
+       "Constructor",
+       "Sets up a new object",
+       "public Student(string name) { … }"
+      ]
+     ],
+     "mono": [
+      2
+     ],
+     "highlight_rows": [
+      2
+     ],
+     "caption": "Every class inherits from object, so ToString() and Equals() already exist.",
+     "notes": "~3 min. Coming from Java: a property replaces getX() and setX(). The short form is an auto-property: the compiler creates the hidden field. No modifier means private. No semicolon after the closing brace of a class. Method names start with a capital letter by convention."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.1: the Student class",
+     "tag": "4.1 · Listing 4.1",
+     "code": "class Student\n{\n    private string name;                  // fields\n    private int daysPresent;\n    public int Semester { get; set; }     // property\n\n    public Student(string name, int semester)  // A\n    {\n        this.name = name;          // field = parameter\n        Semester = semester;\n        Console.WriteLine(\"Created \" + name);\n    }\n    public Student(string name) : this(name, 1)  // B\n    {\n        Console.WriteLine(\"New admission\");\n    }\n    public void MarkPresent() { daysPresent++; }\n}",
+     "highlight": [
+      9,
+      13
+     ],
+     "callouts": [
+      "`this.name`: the field, not the parameter",
+      "`: this(name, 1)` runs A before B's body",
+      "Java writes `this(name, 1);` inside the body",
+      "`Describe()` returns name, semester, present"
+     ],
+     "notes": "~4 min. Build it live. this is a reference to the current object; you need it when a parameter hides a field of the same name. Constructor chaining: set-up code written once. Describe() (not shown) returns $\"{name}, semester {Semester}, present {daysPresent}\"."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.1: Main",
+     "tag": "4.1 · Listing 4.1",
+     "code": "static void Main()\n{\n    Student s1 = new Student(\"Asha\", 8);\n    Student s2 = new Student(\"Bikash\") { Semester = 3 };\n    Student s3 = s1;          // copies the reference only\n\n    s1.MarkPresent();\n    s3.MarkPresent();\n    Console.WriteLine(s1.Describe());\n    Console.WriteLine(s2.Describe());\n}",
+     "highlight": [
+      4,
+      5
+     ],
+     "callouts": [
+      "`{ Semester = 3 }`: an **object initialiser**",
+      "The constructor runs **first**, then the braces",
+      "Predict the first three output lines"
+     ],
+     "notes": "~2 min. Define the object initialiser: accessible properties or fields set in braces at creation. Students write their prediction of the first three lines on paper before the next slide."
+    },
+    {
+     "type": "table",
+     "title": "Run it: what Listing 4.1 prints",
+     "tag": "4.1 · Output",
+     "headers": [
+      "Output",
+      "Why"
+     ],
+     "rows": [
+      [
+       "Created Asha",
+       "s1 uses constructor A"
+      ],
+      [
+       "Created Bikash",
+       "B's : this(name, 1) runs A first"
+      ],
+      [
+       "New admission",
+       "then B's own body"
+      ],
+      [
+       "Asha, semester 8, present 2",
+       "s1 and s3 reach one object"
+      ],
+      [
+       "Bikash, semester 3, present 0",
+       "initialiser changed 1 to 3"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      0
+     ],
+     "caption": "s3 = s1 creates no object, so no constructor message. Fields start at 0, false or null.",
+     "notes": "~4 min (under 1 min per row). Ask for the next line before each reveal. Row 4: MarkPresent is called once through s1 and once through s3, but both reach Asha's object, so 2. Row 5: daysPresent was never set, so 0."
+    },
+    {
+     "type": "diagram",
+     "title": "References on the stack, objects on the heap",
+     "tag": "4.1 · Figure 4.2",
+     "mermaid": "flowchart TB\n  subgraph ST[\"Stack: locals of Main\"]\n    direction LR\n    A[\"s1\"]\n    C[\"s3\"]\n    B[\"s2\"]\n  end\n  subgraph HP[\"Managed heap\"]\n    direction LR\n    O1[\"Student object<br/>name: Asha<br/>Semester: 8<br/>daysPresent: 2\"]\n    O2[\"Student object<br/>name: Bikash<br/>Semester: 3<br/>daysPresent: 0\"]\n  end\n  A --> O1\n  C --> O1\n  B --> O2",
+     "caption": "new: reserve space and clear fields, run the constructor, return a reference.",
+     "notes": "~9 min. Board work: draw it one line of Main at a time, students calling out each arrow. The stack holds the locals of running methods; the heap holds objects. Semester is an int but a field, so it lives inside the object on the heap: value types are not always on the stack. In C++, Student s; creates an object; in C# it only declares a variable for a reference. A member used through null throws NullReferenceException. No delete: when no reference leads to an object, the garbage collector may free it. (Simplified: each name is itself a reference to a string.)"
+    },
+    {
+     "type": "warning",
+     "title": "Myth: every class has a default constructor",
+     "tag": "4.1 · Misconception",
+     "wrong": {
+      "text": "Student has two constructors, so this does not compile.",
+      "code": "Student x = new Student();"
+     },
+     "right": {
+      "text": "The compiler adds the **default constructor** only when you write **no** constructor. Want it? Write it.",
+      "code": "public Student() : this(\"Unknown\") { }"
+     },
+     "notes": "~3 min. Ask who expected new Student() to work. The default constructor is added only when the class has no constructor at all. The right-hand line is one way to write your own; any body is fine."
+    },
+    {
+     "type": "question",
+     "tag": "4.1 · ConcepTest 1",
+     "question": "`Student` is the class of Listing 4.1. What is `a.Semester` at the end?",
+     "code": "Student a = new Student(\"Asha\", 1)\n    { Semester = 3 };\nStudent b = a;\nb.Semester = 5;",
+     "options": [
+      "1",
+      "3",
+      "5",
+      "0"
+     ],
+     "answer": "C",
+     "explain": "`b = a` copies the reference, so `b.Semester = 5` changes Asha's one object.",
+     "notes": "~8 min. Vote (fingers 1-4), pairs discuss 2 min, vote again, then show the answer. Wrong beliefs: A, the constructor has the last word; B, b = a makes a second object; D, the braces create a new, empty object."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: a Book class",
+     "mode": "pairs",
+     "minutes": 10,
+     "steps": [
+      "Private field `title`; property `Copies`",
+      "Constructor A: title and number of copies",
+      "Constructor B: title only, chains to A with 1",
+      "`Describe()` returns `C Basics: 1 copies`",
+      "Print `new Book(\"C Basics\")` and `new Book(\"DBMS\", 2) { Copies = 5 }`",
+      "Predict the second line first; finish at home"
+     ],
+     "notes": "~10 min. Pairs start in class. Expected output: C Basics: 1 copies, then DBMS: 5 copies. The second line shows 5, not 2, because the initialiser runs after the constructor. B is public Book(string title) : this(title, 1) { }."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "A class is the plan; `new` builds an object on the heap",
+      "A constructor makes it valid; chain with `: this(…)`",
+      "The initialiser runs **after** the constructor",
+      "A variable holds only a reference",
+      "No constructor written? Then a default one is added"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Which runs first, the constructor or the object initialiser?",
+      "`Student t = s;` How many objects are created?"
+     ],
+     "answers": [
+      "The constructor.",
+      "None; the reference is copied."
+     ],
+     "notes": "~4 min. Alone, on paper, hand in. Read them before Session 2."
+    }
+   ]
+  },
+  {
+   "title": "Identity, state, behaviour; struct",
+   "topics": "4.2",
+   "objectives": [
+    "Distinguish identity, state and behaviour",
+    "Predict `==`, `Equals` and `ReferenceEquals`",
+    "Choose between a class and a struct"
+   ],
+   "notes": "Session 2 of 6 (60 min). Projector with Visual Studio. Have Listing 4.2 and Listing 4.3 ready to run; cover the output until students have written their answers.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "4.1 · Check yourself",
+     "questions": [
+      "What would Listing 4.1 print if `Semester = semester;` were removed from constructor A?",
+      "Why does `s2` have semester 3 and not 1?",
+      "Suppose `s1 = null;` is added just before `s3.MarkPresent();`. Can the garbage collector free Asha's object at that point? Explain with Figure 4.2."
+     ],
+     "answers": [
+      "`Asha, semester 0, present 2`: an unset `int` starts at 0. Bikash's line is unchanged; the initialiser still sets 3.",
+      "Constructor B chains to A with semester 1. After both constructors have finished, the object initialiser assigns 3.",
+      "No. `s3` still leads to the object and is about to be used. It can be freed only when no reference in use leads to it."
+     ],
+     "notes": "~5 min. On paper, then compare with a neighbour. Q3: point at the two arrows into Asha's object in Figure 4.2."
+    },
+    {
+     "type": "table",
+     "title": "Identity, state and behaviour",
+     "tag": "4.2 · Identity, state, behaviour",
+     "lead": "Two Rs. 100 notes: same tea, different serial numbers.",
+     "headers": [
+      "Aspect",
+      "Question",
+      "In C#",
+      "Can it change?"
+     ],
+     "rows": [
+      [
+       "Identity",
+       "*Which* object is it?",
+       "Its reference",
+       "No"
+      ],
+      [
+       "State",
+       "*What* does it hold now?",
+       "Field values",
+       "Yes"
+      ],
+      [
+       "Behaviour",
+       "What can it *do*?",
+       "Methods, properties",
+       "Code fixed by the class"
+      ]
+     ],
+     "notes": "~4 min. Before showing the table, ask \"Two Rs. 100 notes: are they the same?\" and take both answers: same value (state), not the same note (identity). Can it change: identity not during the object's life; state yes, unless the class prevents it; behaviour's result may depend on state. Definitions: identity is what makes one object different from every other, even one with equal data; state is the data it holds now; behaviour is what it can do."
+    },
+    {
+     "type": "diagram",
+     "title": "States of one library book copy",
+     "tag": "4.2 · Figure 4.3",
+     "mermaid": "stateDiagram-v2\n  direction LR\n  [*] --> Available : new\n  Available --> Issued : Issue()\n  Issued --> Available : Return()\n  Issued --> Issued : Issue() refused\n  Available --> [*] : removed",
+     "caption": "Behaviour (Issue) changes state (Available to Issued); identity stays the same copy.",
+     "notes": "~4 min. Trace it: Issue() changes the state; if the book is already issued, the same method must refuse. Through all of this it remains the same copy."
+    },
+    {
+     "type": "concept",
+     "title": "Three ways to compare objects",
+     "tag": "4.2 · Comparing",
+     "points": [
+      "`object.ReferenceEquals(a, b)`: identity, always",
+      "`a == b`: identity for a class, unless it defines `==`",
+      "`string` defines `==`: it compares the text",
+      "`a.Equals(b)`: identity until the class **overrides** it",
+      "Override `Equals`? Override **`GetHashCode`** too"
+     ],
+     "code": "// equal objects must have equal\n// hash codes; the reverse is not\n// required\npublic override int GetHashCode()\n{\n    return Isbn.GetHashCode();\n}",
+     "highlight": [
+      4
+     ],
+     "split": 0.55,
+     "notes": "~3 min. In Java, == on strings compares references; in C# it compares text. Overriding (keyword override) is replacing an inherited method; Section 4.4 explains it. A HashSet<T> keeps no duplicates: it uses the hash code to decide where to look, and only then calls Equals."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.2: when are two books equal?",
+     "tag": "4.2 · Listing 4.2",
+     "code": "class PlainBook\n{\n    public string Isbn { get; }   // set only in constructor\n    public PlainBook(string isbn) { Isbn = isbn; }\n}\n\nclass Book\n{\n    public string Isbn { get; }\n    // constructor: ArgumentNullException if isbn is null\n    public override bool Equals(object obj)\n    {\n        Book other = obj as Book;  // null if not a Book\n        return other != null && Isbn == other.Isbn;\n    }\n    public override int GetHashCode()\n        { return Isbn.GetHashCode(); }\n}",
+     "highlight": [
+      11,
+      14,
+      16
+     ],
+     "callouts": [
+      "`PlainBook` keeps the inherited methods",
+      "`Book`: same ISBN means equal",
+      "`Isbn` has no `set`: the hash must not change"
+     ],
+     "notes": "~3 min. A library owns two copies with one ISBN. Book's constructor is shortened here: it throws ArgumentNullException for null, then sets Isbn. No set on Isbn is deliberate: if a value used in the hash code changed while the object was in a HashSet, the set would look in the wrong place."
+    },
+    {
+     "type": "table",
+     "title": "Cover the output: True or False?",
+     "tag": "4.2 · Listing 4.2 output",
+     "lead": "`p1`, `p2` = `new PlainBook(\"111\")`; `b1`, `b2` = `new Book(\"111\")`; `b3 = b1`",
+     "headers": [
+      "Line of Main prints",
+      "Output"
+     ],
+     "rows": [
+      [
+       "PlainBook: ==, Equals",
+       "False, False"
+      ],
+      [
+       "Book: ==, Equals",
+       "False, True"
+      ],
+      [
+       "b1, b2 one object",
+       "False"
+      ],
+      [
+       "b1, b3 one object",
+       "True"
+      ],
+      [
+       "Set sizes: plain, books",
+       "2 and 1"
+      ],
+      [
+       "Strings \"KTM\": ==, one object",
+       "True, False"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      1
+     ],
+     "caption": "The set of Book finds equal hash codes, then Equals says true: the second copy is refused.",
+     "notes": "~9 min. Students write True or False for each line first, then run it and reveal row by row. Row 1: equal state, different identity; the inherited Equals sees only identity. Row 2: Book does not define ==. Row 4: b3 holds the same reference: one object, two names. Row 6: y = new string(new[] { 'K', 'T', 'M' }) is a second string object with the same text."
+    },
+    {
+     "type": "question",
+     "tag": "4.2 · ConcepTest 2",
+     "question": "`Book` is the class of Listing 4.2. What do `x == y` and `x.Equals(y)` give for `Book x = new Book(\"7\"), y = new Book(\"7\");`?",
+     "options": [
+      "True, True",
+      "False, True",
+      "False, False",
+      "True, False"
+     ],
+     "answer": "B",
+     "explain": "`Book` overrides `Equals` (same ISBN) but defines no `==`, so `==` still compares identity.",
+     "notes": "~8 min. Vote, pairs discuss, re-vote, then the answer. Wrong beliefs: A, overriding Equals also changes ==; C, Equals always compares references; D, == compares data and Equals compares identity. Misconception: \"Two objects with the same data are ==.\" It works for int and string, not for your own class."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.3: struct or class?",
+     "tag": "4.2 · Listing 4.3",
+     "code": "struct PointS { public int X; }\nclass PointC { public int X; }\n\n// in Main:\nPointS a = new PointS { X = 1 };\nPointS b = a;                       // copies the data\nConsole.WriteLine($\"Struct Equals: {a.Equals(b)}\");\nb.X = 9;\nConsole.WriteLine($\"Struct: a.X = {a.X}, b.X = {b.X}\");\n\nPointC c = new PointC { X = 1 };\nPointC d = c;                       // copies the reference\nd.X = 9;\nConsole.WriteLine($\"Class: c.X = {c.X}, d.X = {d.X}\");",
+     "highlight": [
+      6,
+      12
+     ],
+     "callouts": [
+      "Output: `Struct Equals: True`",
+      "`Struct: a.X = 1, b.X = 9`",
+      "`Class: c.X = 9, d.X = 9`"
+     ],
+     "notes": "~5 min. Define: a struct is a value type you define with struct; the variable holds the data itself, and assignment copies all the fields. int, decimal and DateTime are structs. In C++ struct and class are almost the same; in C# they are very different. Ask for the last two lines before you point at the callouts."
+    },
+    {
+     "type": "table",
+     "title": "struct or class: the differences",
+     "tag": "4.2 · Struct and class",
+     "headers": [
+      "Criterion",
+      "struct",
+      "class"
+     ],
+     "rows": [
+      [
+       "Kind of type",
+       "Value type",
+       "Reference type"
+      ],
+      [
+       "Assignment copies",
+       "All the data",
+       "The reference"
+      ],
+      [
+       "Can be null",
+       "No",
+       "Yes"
+      ],
+      [
+       "Base class",
+       "None; interfaces only",
+       "One, plus interfaces"
+      ],
+      [
+       "Own no-parameter constructor",
+       "Not in C# 7.3",
+       "Allowed"
+      ],
+      [
+       "Equals by default",
+       "Field values",
+       "Identity"
+      ],
+      [
+       "== by default",
+       "Does not compile",
+       "Identity"
+      ],
+      [
+       "Good for",
+       "Small fixed values",
+       "Identity, changing state"
+      ]
+     ],
+     "notes": "~7 min. Cover the class column and let students fill it, then show it. For a struct the parameterless constructor always exists and clears all fields; you just cannot write your own in C# 7.3. Good for: a point, a date, an amount (struct); a student, an account (class)."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (4.2): struct or class?",
+     "mode": "pairs",
+     "minutes": 6,
+     "steps": [
+      "(a) A map position: struct or class?",
+      "(b) A bank account: struct or class?",
+      "Give a reason for each"
+     ],
+     "notes": "~6 min. Pairs, with reasons. (a) A struct: a position is a small value, has no identity, and copying it is natural. (b) A class: an account has identity and changing state. As a struct, each assignment would make a separate copy, and a deposit to the copy would not reach the original."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Identity: which object; state: what it holds",
+      "Behaviour: what it does, through methods",
+      "For a class, `==` and `Equals` mean identity",
+      "Override `Equals` and `GetHashCode` together",
+      "A struct is a value type: assignment copies it"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Which method must you override together with `Equals`?",
+      "`PointS b = a; b.X = 9;` Does `a.X` change?"
+     ],
+     "answers": [
+      "`GetHashCode`.",
+      "No; a struct is copied."
+     ],
+     "notes": "~5 min. Alone, on paper, hand in."
+    }
+   ]
+  },
+  {
+   "title": "Encapsulation",
+   "topics": "4.3",
+   "objectives": [
+    "Explain encapsulation and invariants",
+    "Choose one of the six access modifiers",
+    "Use validated, private-set, get-only and computed properties"
+   ],
+   "notes": "Session 3 of 6 (60 min), best in the lab. Have Listing 4.4 ready, plus a copy in which to type the three forbidden statements.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "4.2 · Check yourself",
+     "questions": [
+      "`b1.Equals(b2)` is true. If the library lends out `b1`, is `b2` also lent? Use the words *identity* and *state*.",
+      "A student overrides `Equals` in `Book` but forgets `GetHashCode`. The compiler warns. What may go wrong in a `HashSet<Book>`?"
+     ],
+     "answers": [
+      "No. `Equals` says only that the two have equal state (the ISBN). They are two copies with different identity, so lending one does not lend the other.",
+      "Two equal books usually get different hash codes. The set looks in different places, never calls `Equals` on the pair, and keeps both copies."
+     ],
+     "notes": "~5 min. On paper, then compare with a neighbour."
+    },
+    {
+     "type": "bigidea",
+     "tag": "4.3 · Definitions",
+     "statement": "**Encapsulation**: combine data and its methods in one class, and **hide** the data behind the members the class offers.",
+     "sub": "An **invariant** is a rule that must always be true for an object: \"the balance is never negative\".",
+     "notes": "~2 min. Hook: a cooperative's program has public decimal balance;. One screen checks before a withdrawal, one does not; at month end an account shows Rs. -4,000. The bug could be in any of 200 places. Combining puts balance and Withdraw in one class; hiding makes balance private. Then there is one place to check."
+    },
+    {
+     "type": "diagram",
+     "title": "Public members guard private data",
+     "tag": "4.3 · Figure 4.4",
+     "mermaid": "flowchart LR\n  U[\"Other classes\"] --> D[\"Deposit()\"]\n  U --> W[\"Withdraw()\"]\n  U --> P[\"Balance (read only)\"]\n  subgraph BA[\"BankAccount\"]\n    D -- \"checks amount\" --> F[(\"private balance\")]\n    W -- \"checks amount\" --> F\n    F --> P\n  end\n  U -. \"blocked by compiler\" .-x F",
+     "caption": "Every way in passes a check; the field itself cannot be reached.",
+     "notes": "~3 min. Trace each arrow from Other classes. The dashed arrow is blocked by the compiler, which we will prove in a minute."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.4: hidden state, guarded entrances",
+     "tag": "4.3 · Listing 4.4",
+     "code": "class BankAccount\n{\n    private decimal balance;                  // hidden state\n    private string owner;\n    public string Number { get; }\n    public int Deposits { get; private set; }\n    public decimal Balance { get { return balance; } }\n    public bool IsLow => balance < 500m;\n\n    public string Owner                       // validated property\n    {\n        get { return owner; }\n        set\n        {\n            if (string.IsNullOrWhiteSpace(value))\n                throw new ArgumentException(\"Owner name is required\");\n            owner = value.Trim();\n        }\n    }",
+     "highlight": [
+      3,
+      15,
+      16
+     ],
+     "notes": "~3 min. Invariants: the balance is never negative and the owner is never blank. IsNullOrWhiteSpace catches null, empty or only spaces. The class continues on the next slide. Points to make: 1. State the invariants; 2. Hide the data: private; value is what the caller assigned."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.4: constructor and operations",
+     "tag": "4.3 · Listing 4.4",
+     "code": "public BankAccount(string number, string owner)\n{\n    Number = number;\n    Owner = owner;                        // the property checks it\n}\npublic void Deposit(decimal amount)\n{\n    if (amount <= 0)\n        throw new ArgumentException(\"Deposit must be more than 0\");\n    balance += amount;\n    Deposits++;\n}\npublic bool Withdraw(decimal amount)\n{\n    if (amount <= 0 || amount > balance) return false;\n    balance -= amount;\n    return true;\n}",
+     "highlight": [
+      4,
+      15
+     ],
+     "notes": "~2 min. A shortage of money is normal, so Withdraw returns false. A blank name is a mistake in the calling code, so Owner throws. Points to make: 3. Guard every entrance; 4. Reuse the check: Owner, not owner; 5. Shortage: return false; bad name: throw."
+    },
+    {
+     "type": "table",
+     "title": "Main and its output",
+     "tag": "4.3 · Listing 4.4 output",
+     "lead": "`new BankAccount(\"S-101\", \" Sunita \")`, then `Deposit(2000m)`",
+     "headers": [
+      "Call",
+      "Prints"
+     ],
+     "rows": [
+      [
+       "acc.Withdraw(1700m)",
+       "Withdraw 1700: True"
+      ],
+      [
+       "acc.Withdraw(500m)",
+       "Withdraw 500: False"
+      ],
+      [
+       "acc.Owner, Balance, IsLow",
+       "Sunita: 300, low: True"
+      ],
+      [
+       "acc.Owner = \"\" (caught)",
+       "Owner name is required"
+      ]
+     ],
+     "mono": [
+      0,
+      1
+     ],
+     "highlight_rows": [
+      2
+     ],
+     "caption": "2000 - 1700 = 300, and 500 is more than 300, so the second withdrawal is refused.",
+     "notes": "~2 min. Run it. The name was trimmed: \" Sunita \" became Sunita. 300 is below 500, so IsLow is true."
+    },
+    {
+     "type": "table",
+     "title": "Go around the guards: the compiler says no",
+     "tag": "4.3 · Forbidden statements",
+     "headers": [
+      "Statement in Main",
+      "Error",
+      "Reason"
+     ],
+     "rows": [
+      [
+       "acc.balance = 9000m;",
+       "CS0122",
+       "The field is private"
+      ],
+      [
+       "acc.Balance = 9000m;",
+       "CS0200",
+       "The property has no set"
+      ],
+      [
+       "acc.Deposits = 5;",
+       "CS0272",
+       "The set is private"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      0,
+      1
+     ],
+     "caption": "Later, balance may become a list of transactions: no other class has to change.",
+     "notes": "~3 min (1 min per row). Type each statement live in Main and read the error before revealing the row. Second benefit of hiding: as long as Deposit, Withdraw and Balance keep their meaning, the storage can change."
+    },
+    {
+     "type": "table",
+     "title": "Six access modifiers: fill the two long names",
+     "tag": "4.3 · Access modifiers",
+     "headers": [
+      "Modifier",
+      "Same class",
+      "Derived, same asm.",
+      "Other, same asm.",
+      "Derived, other asm.",
+      "Other, other asm."
+     ],
+     "rows": [
+      [
+       "public",
+       "Yes",
+       "Yes",
+       "Yes",
+       "Yes",
+       "Yes"
+      ],
+      [
+       "protected internal",
+       "?",
+       "?",
+       "?",
+       "?",
+       "?"
+      ],
+      [
+       "internal",
+       "Yes",
+       "Yes",
+       "Yes",
+       "No",
+       "No"
+      ],
+      [
+       "protected",
+       "Yes",
+       "Yes",
+       "No",
+       "Yes",
+       "No"
+      ],
+      [
+       "private protected",
+       "?",
+       "?",
+       "?",
+       "?",
+       "?"
+      ],
+      [
+       "private",
+       "Yes",
+       "No",
+       "No",
+       "No",
+       "No"
+      ]
+     ],
+     "mono": [
+      0
+     ],
+     "highlight_rows": [
+      2,
+      5
+     ],
+     "caption": "asm. = assembly: one .exe or .dll, normally one Visual Studio project.",
+     "notes": "~7 min. Pairs fill the two ? rows on paper, then the next slide. Answers: protected internal = Yes Yes Yes Yes No; private protected = Yes Yes No No No. Unit 2 named four; C# 7.3 has six."
+    },
+    {
+     "type": "compare",
+     "title": "The two long names",
+     "tag": "4.3 · Access modifiers",
+     "left": {
+      "heading": "protected internal",
+      "points": [
+       "protected **or** internal",
+       "One of the two is enough",
+       "Row: Yes Yes Yes Yes No",
+       "Close to Java's `protected`"
+      ]
+     },
+     "right": {
+      "heading": "private protected",
+      "points": [
+       "protected **and** internal (C# 7.2)",
+       "Derived class *and* same assembly",
+       "Row: Yes Yes No No No",
+       "The narrower of the two"
+      ]
+     },
+     "notes": "~5 min. Check the pairs' rows. Read them aloud as \"protected or internal\" and \"protected and internal\". No modifier: a member is private; a class directly in a namespace is internal (it can only be internal or public). Rule of thumb: start with private; public for the promises of a library, internal for helpers of your own project."
+    },
+    {
+     "type": "table",
+     "title": "Kinds of property: find each in Listing 4.4",
+     "tag": "4.3 · Kinds of property",
+     "headers": [
+      "Kind",
+      "Code",
+      "Who can set it"
+     ],
+     "rows": [
+      [
+       "Auto-property",
+       "public int Semester { get; set; }",
+       "Anyone"
+      ],
+      [
+       "Validated",
+       "get { … } set { check; store; }",
+       "Anyone, if valid"
+      ],
+      [
+       "Private set",
+       "public int Deposits { get; private set; }",
+       "Only the class itself"
+      ],
+      [
+       "Get-only",
+       "public string Number { get; }",
+       "Only a constructor"
+      ],
+      [
+       "Computed",
+       "public bool IsLow => balance < 500m;",
+       "Nobody; worked out at each read"
+      ]
+     ],
+     "mono": [
+      1
+     ],
+     "notes": "~4 min. Match each row to a line of Listing 4.4 (Owner is the validated one; Semester is from Listing 4.1). => is short for a get with a single return. A readonly field is like a get-only property: only a constructor or an initial value can set it."
+    },
+    {
+     "type": "warning",
+     "title": "A public set for each field is not enough",
+     "tag": "4.3 · Misconception",
+     "wrong": {
+      "text": "Private field, but the `set` accepts any value.",
+      "code": "public decimal Balance { get; set; }"
+     },
+     "right": {
+      "text": "Offer **operations with rules**.",
+      "code": "public void Deposit(decimal amount)\npublic bool Withdraw(decimal amount)"
+     },
+     "notes": "~2 min. If the set accepts any value, the field is as open as a public one."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: a WaterTank class",
+     "mode": "individual",
+     "minutes": 12,
+     "steps": [
+      "Get-only `Capacity`; constructor refuses 0 or less",
+      "`Litres` that only the class can set",
+      "Computed `IsFull`",
+      "`Fill(int litres)`: `false` if not positive or overflows",
+      "Tank of 1000: fill 600, 500, 400; print each",
+      "Print the litres and `IsFull` at the end"
+     ],
+     "notes": "~12 min, in the lab. Start with the test in Fill: if litres <= 0 || litres > Capacity - Litres, return false. Expected output: Fill 600: True; Fill 500: False; Fill 400: True; 1000 litres, full: True. After the first call the free space is 1000 - 600 = 400, so 500 is refused and 400 fits exactly."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (4.3)",
+     "mode": "pairs",
+     "minutes": 4,
+     "steps": [
+      "Listing 4.4: what goes wrong with `this.owner = owner;` in the constructor?",
+      "A helper for derived classes, also in other projects, hidden from other classes there: which two modifiers allow it, and how do they differ?"
+     ],
+     "notes": "~4 min. 1: the field is set without the check; new BankAccount(\"S-102\", \"\") would succeed with a blank owner, and the name would not be trimmed. 2: protected and protected internal. With protected only derived classes see it, in any assembly; with protected internal all classes in the library's own assembly see it as well."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Encapsulation: data and methods together, data hidden",
+      "Guard invariants in one place",
+      "Six access levels; start with `private`",
+      "Validated, private set, get-only, computed",
+      "Refuse bad input: return `false` or throw"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Which is narrower, `protected internal` or `private protected`?",
+      "Who can set `{ get; private set; }`?"
+     ],
+     "answers": [
+      "`private protected`.",
+      "Only the class itself."
+     ],
+     "notes": "~5 min. Alone, on paper, hand in."
+    }
+   ]
+  },
+  {
+   "title": "Inheritance, override and new",
+   "topics": "4.4",
+   "objectives": [
+    "Derive a class and call the base constructor with `base`",
+    "Predict which method runs with `virtual`, `override` and `new`",
+    "Stop inheritance with `sealed`"
+   ],
+   "notes": "Session 4 of 6 (60 min). Projector with Visual Studio; Listings 4.5 and 4.6 ready, and the interactive page virtual-dispatch.html open.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "4.3 · Check yourself",
+     "questions": [
+      "Why is `Deposits { get; private set; }` better here than `Deposits { get; set; }`?",
+      "Name the six access modifiers."
+     ],
+     "answers": [
+      "The count must agree with the deposits really made. With a public `set`, any code could change it to a false number; with `private set`, only `Deposit` changes it.",
+      "`public`, `protected internal`, `internal`, `protected`, `private protected`, `private`."
+     ],
+     "notes": "~5 min. On paper, then compare with a neighbour."
+    },
+    {
+     "type": "bigidea",
+     "tag": "4.4 · Definitions",
+     "statement": "**Inheritance** builds a **derived class** from a **base class**: it has the base members and can add or change some.",
+     "sub": "`class Student : Person` means a Student *is a* Person. No \"is a\"? Do not inherit.",
+     "notes": "~2 min. Hook: wallet and card payments share some code, cash shares none; the billing screen should not care which. A student has an address, so Address is a property, not a base class."
+    },
+    {
+     "type": "concept",
+     "title": "Deriving a class in C#",
+     "tag": "4.4 · Deriving a class",
+     "points": [
+      "Exactly **one** direct base class, as in Java",
+      "Constructors are **not** inherited",
+      "Call one with `: base(…)`",
+      "The base constructor body runs **first**",
+      "Replace a method: `virtual` above, `override` below"
+     ],
+     "code": "class Student : Person\n{\n    public Student(string name, int roll)\n        : base(name)\n    { ... }\n}",
+     "highlight": [
+      1,
+      4
+     ],
+     "split": 0.5,
+     "notes": "~3 min. Without : base(...) the compiler calls the base constructor without parameters, and reports an error if there is none. In Java instance methods can normally be overridden without a keyword; in C# both sides must agree. An override stays virtual, so a class further down can override it again, unless it is sealed."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.5: Person and Student",
+     "tag": "4.4 · Listing 4.5",
+     "code": "class Person\n{\n    public string Name { get; }\n    public Person(string name)\n    {\n        Name = name;\n        Console.WriteLine(\"1. Person constructor\");\n    }\n    public virtual string Describe() { return Name; }\n}\nclass Student : Person\n{\n    public int Roll { get; }\n    public Student(string name, int roll) : base(name)\n    {\n        Roll = roll;\n        Console.WriteLine(\"2. Student constructor\");\n    }",
+     "highlight": [
+      9,
+      14
+     ],
+     "callouts": [
+      "`virtual`: may be replaced",
+      "`: base(name)` passes the name up",
+      "Student's `Describe`: next slide"
+     ],
+     "notes": "~3 min. Read it top down. Student also has public override string Describe() { return base.Describe() + \", roll \" + Roll; }, shown on the next slide's comment: reuse, then add."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.5: a sealed Intern",
+     "tag": "4.4 · Listing 4.5",
+     "code": "// Student also has:\n//   public override string Describe()\n//   { return base.Describe() + \", roll \" + Roll; }\n\nsealed class Intern : Student   // no derived classes\n{\n    private string company;\n    public Intern(string name, int roll, string company)\n        : base(name, roll)\n    {\n        this.company = company;\n        Console.WriteLine(\"3. Intern constructor\");\n    }\n    public override string Describe()\n    { return base.Describe() + \", at \" + company; }\n}\n// Main: Person p = new Intern(\"Asha\", 21, \"Koshi Software\");\n//       Console.WriteLine(p.Describe());",
+     "highlight": [
+      9,
+      14,
+      17
+     ],
+     "callouts": [
+      "`base.Describe()`: run the version above",
+      "Overrides a method that is only `override` in Student",
+      "Predict the four output lines"
+     ],
+     "notes": "~2 min. Intern overrides Describe although Student marked it only override: an override stays virtual until it is sealed. Students write the four lines before the next slide."
+    },
+    {
+     "type": "table",
+     "title": "Run Listing 4.5",
+     "tag": "4.4 · Listing 4.5 output",
+     "headers": [
+      "Output",
+      "Why"
+     ],
+     "rows": [
+      [
+       "1. Person constructor",
+       "values go up with base(…)"
+      ],
+      [
+       "2. Student constructor",
+       "bodies run from the top down"
+      ],
+      [
+       "3. Intern constructor",
+       "the derived body runs last"
+      ],
+      [
+       "Asha, roll 21, at Koshi Software",
+       "the object's version runs"
+      ]
+     ],
+     "mono": [
+      0
+     ],
+     "highlight_rows": [
+      4
+     ],
+     "caption": "Person p = new Intern(…) is an upcast: no cast operator needed.",
+     "notes": "~3 min. new Intern(...) passes name and roll up with base(name, roll), and Student passes name up again; then the bodies run 1, 2, 3. p.Describe() runs Intern's version; each base.Describe() adds the text of the class above."
+    },
+    {
+     "type": "warning",
+     "title": "Remove : base(name) and build",
+     "tag": "4.4 · Check yourself Q1",
+     "wrong": {
+      "text": "The compiler looks for `Person()`; there is none.",
+      "code": "public Student(string name, int roll)\n{\n    Roll = roll;\n}"
+     },
+     "right": {
+      "text": "Pass the name to the constructor that exists.",
+      "code": "public Student(string name, int roll)\n    : base(name)\n{\n    Roll = roll;\n}"
+     },
+     "notes": "~2 min. Do it live and read the error. Person has written its own constructor, so no default constructor exists, and the compiler cannot call Person() for us."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.6: override or new?",
+     "tag": "4.4 · Listing 4.6",
+     "code": "class Phone\n{\n    public virtual string Ring() { return \"Ring ring\"; }\n    public string Kind() { return \"Basic phone\"; }\n}\n\nclass SmartPhone : Phone\n{\n    public override string Ring() { return \"Plays a song\"; }\n    public new string Kind() { return \"Smart phone\"; }\n}\n\n// in Main:\nSmartPhone s = new SmartPhone();\nPhone p = s;                 // same object, base-type variable",
+     "highlight": [
+      9,
+      10,
+      15
+     ],
+     "callouts": [
+      "`override` replaces the virtual method",
+      "`new` **hides** it on purpose",
+      "No keyword: hides too, with a warning"
+     ],
+     "notes": "~3 min. Same signature (name and parameter types) without override does not replace: it hides, and the compiler warns. new says \"I hide it on purpose\" and removes the warning. Ask: what do s.Ring(), s.Kind(), p.Ring(), p.Kind() give?"
+    },
+    {
+     "type": "table",
+     "title": "One object, two answers",
+     "tag": "4.4 · Listing 4.6 output",
+     "headers": [
+      "Call through",
+      "Ring()",
+      "Kind()"
+     ],
+     "rows": [
+      [
+       "SmartPhone s",
+       "Plays a song",
+       "Smart phone"
+      ],
+      [
+       "Phone p",
+       "Plays a song",
+       "Basic phone"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      1,
+      2
+     ],
+     "caption": "Through Phone: Ring follows the object, Kind follows the variable.",
+     "notes": "~3 min. Predict, then run and reveal. There is one object, yet Kind() gives two answers. Next slide: why."
+    },
+    {
+     "type": "diagram",
+     "title": "How C# chooses the method for p.M()",
+     "tag": "4.4 · Figure 4.5",
+     "mermaid": "flowchart LR\n  A[\"Call p.M()\"] --> B{\"Is M virtual in<br/>the variable's type?\"}\n  B -- no --> C[\"Compile time:<br/>use variable's type\"]\n  B -- yes --> D[\"Run time:<br/>look at the object\"]\n  D --> E[\"Run most derived<br/>override of M\"]",
+     "caption": "If the object's class has no override of its own, the nearest version above it runs.",
+     "notes": "~6 min. Trace p.Ring() (virtual: object, Plays a song) and p.Kind() (not virtual: variable, Basic phone). Then the interactive page \"Which method runs? virtual, override and new\" (virtual-dispatch.html): start from \"Listing 4.5: Describe()\", change override to new in Intern, keep an Intern object, predict for a Person variable and an Intern variable, then check. Hiding is rarely what you want; new is mainly for a library that later adds a method whose name you already use."
+    },
+    {
+     "type": "question",
+     "tag": "4.4 · ConcepTest 3",
+     "question": "What does this print?",
+     "code": "class A {\n  public virtual string F() { return \"A\"; }\n  public string G() { return \"a\"; } }\nclass B : A {\n  public override string F() { return \"B\"; }\n  public new string G() { return \"b\"; } }\nA x = new B();   // in Main\nConsole.WriteLine(x.F() + x.G());",
+     "options": [
+      "`Bb`",
+      "`Aa`",
+      "`Ba`",
+      "`Ab`"
+     ],
+     "answer": "C",
+     "explain": "`F` is virtual and overridden: the object (B) decides. `G` is hidden: the variable (A) decides.",
+     "notes": "~8 min. Vote, pairs discuss, re-vote, then the answer. Wrong beliefs: A, every method follows the object, as in Java; B, every method follows the variable; D, the roles of override and new are exchanged. Misconception: \"If the derived method has the same name, it overrides.\" Warnings CS0108 and CS0114 report exactly this."
+    },
+    {
+     "type": "concept",
+     "title": "sealed: stop inheritance",
+     "tag": "4.4 · sealed",
+     "points": [
+      "`sealed class Intern`: no derived classes",
+      "`public sealed override …`: no further overriding",
+      "`string` is a sealed class",
+      "Seal when a change would break its rules"
+     ],
+     "code": "sealed class Intern : Student\n{ ... }\n\nclass Trainee : Intern { }\n// does not compile",
+     "highlight": [
+      4
+     ],
+     "split": 0.5,
+     "notes": "~5 min. Live: try to derive from Intern and read the error. On a method, sealed override closes that method below the class while the class stays open."
+    },
+    {
+     "type": "activity",
+     "title": "Practice Q6: output and reason",
+     "mode": "pairs",
+     "minutes": 10,
+     "task": "Write the output and the reason on paper. Swap with another pair and mark the reason.",
+     "code": "class Bird\n{\n  public virtual string Move()\n    { return \"flies\"; }\n  public string Name()\n    { return \"Bird\"; }\n}\nclass Penguin : Bird\n{\n  public override string Move()\n    { return \"swims\"; }\n  public new string Name()\n    { return \"Penguin\"; }\n}\nBird b = new Penguin();  // in Main\nConsole.WriteLine(b.Name() + \" \" + b.Move());",
+     "notes": "~10 min. Output: Bird swims. b has the type Bird and the object is a Penguin. Name() is not virtual; new only hides it, so the compiler chooses Bird.Name() from the variable's type. Move() is virtual and overridden, so at run time the CLR runs Penguin.Move(). Full marks need both reasons."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`class D : B` is \"is a\"; one base class",
+      "`: base(…)`; base body runs first",
+      "`virtual` + `override`: the object decides",
+      "`new` only hides: the variable decides",
+      "`sealed` stops inheritance or overriding"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Whose constructor body runs first?",
+      "Which two keywords are needed for overriding?"
+     ],
+     "answers": [
+      "The base class's.",
+      "`virtual` in the base class (or `abstract`); `override` in the derived class."
+     ],
+     "notes": "~4 min. Alone, on paper, hand in."
+    }
+   ]
+  },
+  {
+   "title": "Abstract classes, interfaces, polymorphism",
+   "topics": "4.4",
+   "objectives": [
+    "Write an abstract class with an abstract method",
+    "Implement interfaces, explicitly when names clash",
+    "Use run-time polymorphism through an interface"
+   ],
+   "notes": "Session 5 of 6 (60 min), best in the lab. Listings 4.7 and 4.8 ready; the interactive page interface-checkout.html open. Keep the activity even if time is short.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "4.4 · Check yourself",
+     "questions": [
+      "In Listing 4.5, remove `: base(name)` from `Student`. Why does the program no longer compile?",
+      "`Phone p = new SmartPhone();` What does `p.Kind()` return, and what would you change so that it returns \"Smart phone\"?"
+     ],
+     "answers": [
+      "The compiler tries to call `Person()` with no arguments. `Person` has written its own constructor, so no default constructor exists.",
+      "\"Basic phone\": `Kind` is not virtual and the variable's type is `Phone`. Mark `Kind` `virtual` in `Phone` and replace `new` with `override` in `SmartPhone`."
+     ],
+     "notes": "~5 min. On paper, then compare with a neighbour."
+    },
+    {
+     "type": "concept",
+     "title": "Abstract classes",
+     "tag": "4.4 · Abstract classes",
+     "lead": "A class you **cannot create objects from**; it exists to be inherited.",
+     "points": [
+      "An **abstract method** has no body",
+      "A non-abstract derived class must override it",
+      "Can have fields, constructors, ordinary methods",
+      "Use it: relatives share code, one step differs",
+      "C++: a *pure virtual function*"
+     ],
+     "code": "abstract class OnlinePayment : IPayment\n{\n  protected abstract int Charge(int amount);\n  public void Pay(int amount) { ... }\n}",
+     "highlight": [
+      3
+     ],
+     "split": 0.5,
+     "notes": "~3 min. The base class writes the common code and leaves the different step abstract. In the canteen, wallet and card share Pay; only the charge differs. new OnlinePayment(...) would not compile."
+    },
+    {
+     "type": "concept",
+     "title": "Interfaces",
+     "tag": "4.4 · Interfaces",
+     "lead": "A named list of members **without code**; a class that implements it promises to supply them.",
+     "points": [
+      "Names begin with `I` by convention",
+      "C# 7.3: no modifier, no body; public automatically",
+      "One base class, **many** interfaces, base first",
+      "Implementing needs no `override`, but `public`",
+      "VS: cursor on the name, **Ctrl+.**, Implement interface"
+     ],
+     "code": "class WalletPayment\n    : OnlinePayment, IRefundable\n{ ... }",
+     "split": 0.6,
+     "notes": "~3 min. You already use interfaces: foreach works with collections that implement IEnumerable, and List<T>.Sort() sorts your objects if they implement IComparable<T>. Default interface methods came with C# 8 and modern .NET; the .NET Framework does not support them."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.7: two interfaces, one method name",
+     "tag": "4.4 · Explicit implementation",
+     "code": "interface IEmail { void Send(); }\ninterface ISms { void Send(); }\n\nclass Notice : IEmail, ISms\n{\n    void IEmail.Send() { Console.WriteLine(\"Long letter by email\"); }\n    void ISms.Send() { Console.WriteLine(\"Short text by SMS\"); }\n}\n\n// in Main:\nNotice n = new Notice();\nIEmail e = n;\ne.Send();                // Long letter by email\n((ISms)n).Send();        // Short text by SMS\n// n.Send();             // error CS1061: Notice has no public Send",
+     "highlight": [
+      6,
+      7,
+      15
+     ],
+     "notes": "~6 min. Explicit implementation: two interfaces contain the same method with different meanings. With one ordinary public void Send(), the class would also compile, but both interfaces would share that one method. Points to make: Interface name before the method; No access modifier; Callable only through the interface type."
+    },
+    {
+     "type": "diagram",
+     "title": "Payment classes behind one interface",
+     "tag": "4.4 · Figure 4.6",
+     "mermaid": "classDiagram\n  direction LR\n  class IPayment {\n    <<interface>>\n    +Pay(amount)\n  }\n  class IRefundable {\n    <<interface>>\n    +Refund(amount)\n  }\n  class OnlinePayment {\n    <<abstract>>\n    +Pay(amount)\n    #Charge(amount)* int\n  }\n  IPayment <|.. CashPayment\n  IPayment <|.. OnlinePayment\n  OnlinePayment <|-- WalletPayment\n  OnlinePayment <|-- CardPayment\n  IRefundable <|.. WalletPayment",
+     "caption": "Dashed arrows: implements. Solid arrows: inherits. Wallet Rs. 10 extra, card 2%, cash nothing.",
+     "notes": "~4 min. Draw it on the board first, then show it. Now solve the canteen problem. Cash shares no code, so it implements IPayment directly; wallet and card share Pay through the abstract class; only the wallet can refund."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.8: start from Checkout",
+     "tag": "4.4 · Listing 4.8",
+     "code": "interface IPayment { void Pay(int amount); }\ninterface IRefundable { void Refund(int amount); }\n\n// Knows only the interface, not the classes behind it\nstatic void Checkout(IPayment payment, int amount)\n{\n    payment.Pay(amount);\n    if (payment is IRefundable r)      // can this one refund?\n        r.Refund(100);\n}\n\nstatic void Main()\n{\n    IPayment[] payments =\n        { new CashPayment(), new WalletPayment(), new CardPayment() };\n    foreach (IPayment p in payments)\n        Checkout(p, 1500);\n}",
+     "highlight": [
+      7,
+      8
+     ],
+     "notes": "~3 min. Read from Checkout upwards. IPayment contains the one thing the checkout needs. The CLR looks at the object each time and runs its version. The is test is true only for an object whose class implements IRefundable; then r refers to it. Points to make: One line, three different Pay methods; is IRefundable r: an optional ability; A cheque: one new class, Checkout unchanged."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.8: shared code, one step differs",
+     "tag": "4.4 · Listing 4.8",
+     "code": "abstract class OnlinePayment : IPayment\n{\n    private string name;\n    protected OnlinePayment(string name) { this.name = name; }\n    protected abstract int Charge(int amount);   // each kind decides\n    public void Pay(int amount)                  // shared code\n    {\n        Console.WriteLine($\"{name}: Rs. {amount + Charge(amount)}\");\n    }\n}\nclass CardPayment : OnlinePayment\n{\n    public CardPayment() : base(\"Card\") { }\n    protected override int Charge(int amount)\n    {\n        return amount * 2 / 100;\n    }\n}",
+     "highlight": [
+      5,
+      14
+     ],
+     "notes": "~3 min. Wallet and card share Pay and the name; only Charge differs. The base(\"Card\") call passes the name up. Points to make: protected constructor: for derived classes; Card: 1500 × 2 / 100 = 30; Customer pays 1500 + 30 = 1530."
+    },
+    {
+     "type": "compare",
+     "title": "Cash and wallet",
+     "tag": "4.4 · Listing 4.8",
+     "left": {
+      "heading": "CashPayment: no charge, implements IPayment",
+      "code": "class CashPayment : IPayment\n{\n    public void Pay(int amount)\n    {\n        Console.WriteLine(\n            $\"Cash: Rs. {amount}\");\n    }\n}"
+     },
+     "right": {
+      "heading": "WalletPayment: Rs. 10 extra, can refund",
+      "code": "class WalletPayment\n    : OnlinePayment, IRefundable\n{\n    public WalletPayment()\n        : base(\"Wallet\") { }\n    protected override int\n        Charge(int amount) { return 10; }\n    public void Refund(int amount)\n    {\n        Console.WriteLine(\n          $\"Wallet refund: Rs. {amount}\");\n    }\n}"
+     },
+     "notes": "~2 min. Ask for the four output lines of Main before the next slide."
+    },
+    {
+     "type": "table",
+     "title": "Run Listing 4.8",
+     "tag": "4.4 · Listing 4.8 output",
+     "headers": [
+      "Output",
+      "Which class ran"
+     ],
+     "rows": [
+      [
+       "Cash: Rs. 1500",
+       "CashPayment.Pay"
+      ],
+      [
+       "Wallet: Rs. 1510",
+       "OnlinePayment.Pay + Wallet Charge"
+      ],
+      [
+       "Wallet refund: Rs. 100",
+       "WalletPayment.Refund (is IRefundable)"
+      ],
+      [
+       "Card: Rs. 1530",
+       "OnlinePayment.Pay + Card Charge"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      0
+     ],
+     "notes": "~3 min for the four rows, then step through the interactive page \"One checkout, many payments\" (interface-checkout.html): empty the array, add a card then a wallet, amount 2000; predict the three lines (Card: Rs. 2040, Wallet: Rs. 2010, Wallet refund: Rs. 100), then watch which class each call enters. If time is short, set the page as homework."
+    },
+    {
+     "type": "activity",
+     "title": "Two new payments, no edits",
+     "mode": "pairs",
+     "minutes": 18,
+     "steps": [
+      "(3 min) Add to Figure 4.6: `ChequePayment` (no charge, no refund), `TransferPayment` (1% extra, refundable)",
+      "(9 min) Write both; add one of each to the array",
+      "(3 min) Swap with a pair: which base or interface? Anything else edited?",
+      "(3 min) Class: why does `ChequePayment` not inherit from `OnlinePayment`?"
+     ],
+     "notes": "~18 min. The rule: Checkout and the existing classes may not change. Expected output: the four lines of Listing 4.8, then Cheque: Rs. 1500, Transfer: Rs. 1515, Transfer refund: Rs. 100. Step 4: a cheque has no charge and shares no code with online payments, so it implements IPayment directly, like cash. TransferPayment inherits from OnlinePayment and implements IRefundable."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (4.4) Q3",
+     "mode": "pairs",
+     "minutes": 4,
+     "task": "A `Printer` class and a `Student` class must both be exportable to a file. Would you use an abstract class or an interface? Why?",
+     "notes": "~4 min. An interface, for example IExportable. The two classes are not close relatives and share no code; they only share an ability. An interface also leaves each free to have its own base class."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Abstract class: shared code, abstract step",
+      "Interface: a promise; a class can make many",
+      "Explicit implementation for clashing names",
+      "Write code against an interface",
+      "New kind: new class, old code unchanged"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "How many interfaces can one class implement?",
+      "In `Checkout`, who decides which `Pay` runs?"
+     ],
+     "answers": [
+      "Many.",
+      "The CLR, from the object."
+     ],
+     "notes": "~5 min. Alone, on paper, hand in."
+    }
+   ]
+  },
+  {
+   "title": "Overloading, type tests and review",
+   "topics": "4.4",
+   "objectives": [
+    "Compare overloading with overriding",
+    "Test and convert types with `is`, `as` and casts",
+    "Design a small program with polymorphism"
+   ],
+   "notes": "Session 6 of 6 (60 min), best in the lab. Listing 4.9 ready to run and edit. If time is short, leave the VB.NET box for homework.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "4.4 · Review",
+     "questions": [
+      "What is the difference between an abstract method and an interface method?"
+     ],
+     "answers": [
+      "Neither has a body. An abstract method sits in an abstract class, may have any access modifier, and is replaced with `override`. An interface method is public automatically, is implemented without `override`, and a class may implement many interfaces."
+     ],
+     "notes": "~5 min. On paper, then compare with a neighbour. Take two or three answers."
+    },
+    {
+     "type": "bigidea",
+     "tag": "4.4 · Definitions",
+     "statement": "**Overloading**: same name, different parameter lists; the compiler chooses. **Overriding**: replace an inherited virtual method; chosen at run time.",
+     "sub": "Compile-time polymorphism and run-time polymorphism. `Console.WriteLine` is overloaded.",
+     "notes": "~2 min. You have used overloading since Unit 1: WriteLine has separate versions for text, int, decimal and other types."
+    },
+    {
+     "type": "table",
+     "title": "Overloading or overriding?",
+     "tag": "4.4 · Overloading",
+     "headers": [
+      "Criterion",
+      "Overloading",
+      "Overriding"
+     ],
+     "rows": [
+      [
+       "Where",
+       "Usually in one class",
+       "Base and derived class"
+      ],
+      [
+       "Parameters",
+       "Must differ in number, type or order",
+       "Must be the same"
+      ],
+      [
+       "Return type",
+       "May differ, but not alone",
+       "Must be the same in C# 7.3"
+      ],
+      [
+       "Keywords",
+       "None",
+       "virtual or abstract, with override"
+      ],
+      [
+       "Chosen by",
+       "The compiler, from argument types",
+       "The CLR, from the object's type"
+      ]
+     ],
+     "highlight_rows": [
+      5
+     ],
+     "notes": "~6 min. Cover the last column and let students say each cell first. Two overloads may not differ only in return type: the arguments would not tell the compiler which to use."
+    },
+    {
+     "type": "question",
+     "tag": "4.4 · ConcepTest 4",
+     "question": "What does this print?",
+     "code": "static void Show(object o)\n  { Console.Write(\"object \"); }\nstatic void Show(string s)\n  { Console.Write(\"string \"); }\nobject x = \"tea\";   // in Main\nShow(x);\nShow(\"tea\");",
+     "options": [
+      "`string string`",
+      "`object string`",
+      "`object object`",
+      "It does not compile"
+     ],
+     "answer": "B",
+     "explain": "The compiler sees only that `x` is an `object`. Overloads are chosen before the program runs.",
+     "notes": "~8 min. Vote, pairs discuss, re-vote, then the answer. Wrong beliefs: A, overloads are chosen from the object at run time; C, object is always preferred because it fits everything; D, two possible methods are always an error."
+    },
+    {
+     "type": "table",
+     "title": "Downcasts: is, as and casts",
+     "tag": "4.4 · is and as",
+     "headers": [
+      "Form",
+      "Not that type?",
+      "Use it when"
+     ],
+     "rows": [
+      [
+       "(CardPayment)p",
+       "Throws InvalidCastException",
+       "Anything else is a bug"
+      ],
+      [
+       "p as CardPayment",
+       "Gives null",
+       "You test for null; not for int"
+      ],
+      [
+       "p is CardPayment",
+       "Gives false",
+       "You need only yes or no"
+      ],
+      [
+       "p is CardPayment c",
+       "Gives false",
+       "Test and use in one step"
+      ]
+     ],
+     "mono": [
+      0
+     ],
+     "caption": "The last form is pattern matching (C# 7.0).",
+     "notes": "~3 min. Going from a base type back to a derived type is a downcast; it may fail, so C# offers several ways. as is not for plain value types such as int."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.9: overloads and as",
+     "tag": "4.4 · Listing 4.9",
+     "code": "static void Show(int n) { Console.WriteLine(\"int version\"); }\nstatic void Show(object o) { Console.WriteLine(\"object version\"); }\n\n// in Main:\nobject boxed = 5;\nShow(5);\nShow(boxed);                        // the variable's type is object\n\nstring text = boxed as string;      // not a string, so null\nConsole.WriteLine(text == null);\nif (boxed is int k) Console.WriteLine(k + 1);",
+     "highlight": [
+      7,
+      9,
+      11
+     ],
+     "notes": "~2 min. Predict the first four lines: int version, object version, True, 6. Overloads are chosen before the program runs. Points to make: Show(boxed): the important line; The object holds an int; the variable is object."
+    },
+    {
+     "type": "code",
+     "title": "Listing 4.9: a switch on types",
+     "tag": "4.4 · Pattern matching",
+     "code": "static string Kind(object item)\n{\n    switch (item)\n    {\n        case null: return \"nothing\";\n        case int n when n < 0: return \"negative number\";\n        case int n: return \"number \" + n;\n        case string s: return \"text of \" + s.Length + \" letters\";\n        default: return \"some \" + item.GetType().Name;\n    }\n}\n// Kind(-3), Kind(8), Kind(\"tea\"), Kind(null), Kind(2.5)",
+     "highlight": [
+      6,
+      7
+     ],
+     "notes": "~2 min. Predict the five results before the next slide. Points to make: when adds a condition; Cases are tried top to bottom; More specific case first."
+    },
+    {
+     "type": "table",
+     "title": "Run Listing 4.9",
+     "tag": "4.4 · Listing 4.9 output",
+     "headers": [
+      "Output line"
+     ],
+     "rows": [
+      [
+       "int version"
+      ],
+      [
+       "object version"
+      ],
+      [
+       "True"
+      ],
+      [
+       "6"
+      ],
+      [
+       "negative number, number 8, text of 3 letters"
+      ],
+      [
+       "nothing, some Double"
+      ]
+     ],
+     "mono": [
+      0
+     ],
+     "highlight_rows": [
+      2
+     ],
+     "notes": "~2 min. Run it and check the predictions. Line 2 is the one to remember: the compiler knows only that boxed is an object."
+    },
+    {
+     "type": "warning",
+     "title": "Swap the two int cases",
+     "tag": "4.4 · Check yourself Q4",
+     "wrong": {
+      "text": "The first case takes every `int`; the compiler reports an error.",
+      "code": "case int n: return \"number \" + n;\ncase int n when n < 0: ..."
+     },
+     "right": {
+      "text": "The more specific case goes first.",
+      "code": "case int n when n < 0: ...\ncase int n: return \"number \" + n;"
+     },
+     "notes": "~2 min. Swap them live and read the error. Do not replace polymorphism with a long switch on types: if every class can do the job its own way, put a method in the interface. Use is for an optional ability, such as refunding."
+    },
+    {
+     "type": "table",
+     "title": "Same thing in VB.NET: match with Listing 4.8",
+     "tag": "4.4 · Listing 4.10",
+     "headers": [
+      "C#",
+      "VB.NET"
+     ],
+     "rows": [
+      [
+       "abstract class",
+       "MustInherit Class"
+      ],
+      [
+       "abstract method",
+       "MustOverride"
+      ],
+      [
+       "override",
+       "Overrides"
+      ],
+      [
+       ": OnlinePayment",
+       "Inherits OnlinePayment"
+      ],
+      [
+       ": IPayment",
+       "Implements IPayment"
+      ],
+      [
+       "virtual / new (hiding)",
+       "Overridable / Shadows"
+      ],
+      [
+       "sealed",
+       "NotInheritable"
+      ],
+      [
+       "base / this",
+       "MyBase / Me"
+      ]
+     ],
+     "mono": [
+      0,
+      1
+     ],
+     "caption": "Each VB method names the member it implements: Sub Pay(...) Implements IPayment.Pay",
+     "notes": "~5 min. Students point at the C# line in Listing 4.8 for each VB keyword. VB writes Inherits and Implements on their own lines. Listing 4.10's CardPayment prints Online: Rs. 1530, using integer division amount * 2 \\ 100."
+    },
+    {
+     "type": "activity",
+     "title": "Case study: the Itahari courier (Practice Q15)",
+     "mode": "groups",
+     "minutes": 18,
+     "steps": [
+      "Groups of four; one part each",
+      "(a) Negative weights saved",
+      "(b) Same `if (type == \"bike\")` in three screens; \"plane\" coming",
+      "(c) A parcel scanned twice appears twice in a `HashSet<Parcel>`",
+      "(d) A partner adds delivery types from its own assembly",
+      "Join the parts into one design"
+     ],
+     "notes": "~18 min. Parcel has public fields trackingNo, weight and type. Expected: (a) encapsulation: get-only properties, weight checked in the constructor; (b) interface IDelivery with Cost, one class per type, screens call parcel.Cost(); (c) override Equals and GetHashCode on the get-only tracking number; (d) IDelivery must be public, not internal. Test from the notes: 3 kg costs bike 100, van 50 + 10 x 3 = 80, plane 200 x 3 = 600, total 780; a second scan is not added."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Overloads: the compiler, from argument types",
+      "Overrides: the CLR, from the object",
+      "`as` gives `null`; a cast throws",
+      "`is T x` tests and converts in one step",
+      "Polymorphism beats a `switch` on types"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "What does `o as string` give if `o` holds an `int`?",
+      "Who chooses an overload, and when?"
+     ],
+     "answers": [
+      "`null`.",
+      "The compiler, at compile time."
+     ],
+     "notes": "~4 min. Alone, on paper, hand in."
+    }
+   ]
+  }
+ ]
+}
