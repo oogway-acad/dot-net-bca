@@ -1,0 +1,1037 @@
+{
+ "unit": 3,
+ "notes": "Unit 3: Developing Console Application. Four 60-minute sessions. Sessions 1 and 2 need a projector with Visual Studio and a Command Prompt; Sessions 3 and 4 work best in the lab. Before Session 1, check on a lab PC that csc works in the Developer Command Prompt, and whether the Debug-tab arguments disappear when you switch from Debug to Release (the notes mark this [verify]).",
+ "map_notes": "Show the plan. Session 1: Main and exit codes. Session 2: command line arguments. Session 3: compiling and building. Session 4: menu-driven programs. The two library programs, the nightly job and the librarian's menu, return all unit.",
+ "sessions": [
+  {
+   "title": "The entry point and exit codes",
+   "topics": "3.1",
+   "objectives": [
+    "Identify the valid forms of `Main`",
+    "Return an exit code and read it at the command prompt",
+    "Say when `async Main` is needed"
+   ],
+   "notes": "Session 1 of 4 (60 min). Projector with Visual Studio and a Developer Command Prompt open in C:\\Labs. Have CheckFile and AsyncDemo ready to run.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "questions": [
+      "What does the C# compiler `csc.exe` produce: machine code or something else? What turns it into machine code?",
+      "Which loop always runs its body at least once?",
+      "What happens to a running program if a statement throws an exception and nothing catches it?"
+     ],
+     "answers": [
+      "An assembly with MSIL, not machine code. The JIT compiler of the CLR turns MSIL into machine code at run time.",
+      "The `do`-`while` loop: it tests after the body.",
+      "It stops with an error message (an unhandled exception); later statements do not run."
+     ],
+     "notes": "~5 min. From memory, on paper, then compare with a neighbour. Take answers from the room. Q2 returns in Session 4 (the menu loop); Q3 is why we use TryParse in Session 2."
+    },
+    {
+     "type": "concept",
+     "title": "Two library programs",
+     "tag": "The big picture · Figure 3.1",
+     "lead": "Both are **console applications**: text in, text out, no forms.",
+     "points": [
+      "11 p.m.: a nightly job, nobody at the keyboard",
+      "It gets its input **when it starts**",
+      "Windows must learn if it worked",
+      "10 a.m.: a librarian's menu, **asks while it runs**",
+      "Sometimes the librarian types nonsense"
+     ],
+     "mermaid": "mindmap\n  root((Console app))\n    3.1 Main\n    3.2 Arguments\n    3.3 Building\n    3.4 Control statements",
+     "split": 0.55,
+     "notes": "~5 min. Tell the library story. Ask: how does the nightly program learn which date to check, and how does Windows learn whether it worked? Take guesses, do not answer: arguments (3.2) and exit codes (3.1). The menu program is Session 4. Figure 3.1 shows the four topics."
+    },
+    {
+     "type": "bigidea",
+     "tag": "3.1 · Definitions",
+     "statement": "The **entry point** is the method where the CLR starts a program: in C#, a static method named `Main`. An **exit code** is the whole number a program gives to the operating system when it ends.",
+     "sub": "By convention 0 means success; any other number means a problem.",
+     "notes": "~2 min. Students say both definitions back to a neighbour. Plain words: Main is the front door of the program, and the exit code is the note it leaves when it goes out."
+    },
+    {
+     "type": "table",
+     "title": "The eight valid forms of Main",
+     "tag": "3.1 · Valid forms of Main",
+     "headers": [
+      "",
+      "No arguments",
+      "With arguments"
+     ],
+     "rows": [
+      [
+       "Returns nothing",
+       "static void Main()",
+       "static void Main(string[] args)"
+      ],
+      [
+       "Returns exit code",
+       "static int Main()",
+       "static int Main(string[] args)"
+      ],
+      [
+       "Async, no exit code",
+       "static async Task Main()",
+       "static async Task Main(string[] args)"
+      ],
+      [
+       "Async, exit code",
+       "static async Task<int> Main()",
+       "static async Task<int> Main(string[] args)"
+      ]
+     ],
+     "mono": [
+      1,
+      2
+     ],
+     "highlight_rows": [
+      1
+     ],
+     "caption": "Two choices: return an int or not; take string[] or not. Each has an async form.",
+     "notes": "~5 min. Build the table from the two choices: does Main return an int, and does it accept arguments? Each of the four has an asynchronous form, which we meet at the end of the session. The highlighted row is the one the nightly job needs."
+    },
+    {
+     "type": "concept",
+     "title": "The rules behind the table",
+     "tag": "3.1 · Rules",
+     "points": [
+      "**`static`**: no object exists yet",
+      "Exactly `Main`; `main` gives **error CS5001**",
+      "`private` or `public`: both work",
+      "`args` is a habit; the type must be `string[]`",
+      "Two valid `Main`s: **error CS0017**"
+     ],
+     "code": "static void main()       // small m\n{\n    Console.WriteLine(\"Hi\");\n}\n\n// error CS5001: Program does not\n// contain a static 'Main' method\n// suitable for an entry point",
+     "highlight": [
+      1
+     ],
+     "split": 0.5,
+     "notes": "~8 min. Mini-lecture, then live: rename Main to main in a console project, build, and read error CS5001 together (no suitable entry point; check the exact wording on your PC). Main must be static because the CLR calls it before any object of your class exists. For CS0017, choose one Main with Project Properties > Application > Startup object, or csc /main."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: which can be an entry point?",
+     "mode": "pairs",
+     "minutes": 7,
+     "steps": [
+      "(a) `public static void Main()`: valid, done for you",
+      "(b) `static void main()`",
+      "(c) `static string Main()`",
+      "(d) `static async Task Main(string[] a)`",
+      "(e) `static int Main(string args)`"
+     ],
+     "notes": "~7 min. Pairs decide valid or not, with a reason; then take answers. (b) Not valid: C# is case-sensitive, the name must be Main. (c) Not valid: the return type must be void, int, Task or Task<int>. (d) Valid: an async form, and the parameter may have any name. (e) Not valid: the parameter must be string[], not one string."
+    },
+    {
+     "type": "code",
+     "title": "CheckFile: report success or failure",
+     "tag": "3.1 · Returning an exit code",
+     "code": "static int Main()\n{\n    if (!File.Exists(\"students.txt\"))\n    {\n        Console.WriteLine(\"students.txt not found.\");\n        return 1;                       // problem\n    }\n    string[] lines = File.ReadAllLines(\"students.txt\");\n    Console.WriteLine(\"Students: \" + lines.Length);\n    return 0;                           // success\n}",
+     "highlight": [
+      1,
+      6,
+      10
+     ],
+     "callouts": [
+      "`int Main`: you choose the number",
+      "`using System.IO;` for `File`",
+      "`void Main` ending normally gives 0"
+     ],
+     "notes": "~3 min. A nightly job needs students.txt and must tell Windows if the file is missing. Walk through the code. Environment.Exit(1) ends the program at once from any other method. Next: run it live."
+    },
+    {
+     "type": "table",
+     "title": "Run CheckFile, then ask Windows",
+     "tag": "3.1 · Sample run",
+     "headers": [
+      "Typed at C:\\Labs>",
+      "Screen shows"
+     ],
+     "rows": [
+      [
+       "CheckFile.exe",
+       "students.txt not found."
+      ],
+      [
+       "echo %ERRORLEVEL%",
+       "1"
+      ],
+      [
+       "echo Sita>students.txt, echo Ram>>students.txt",
+       "(file made: two lines)"
+      ],
+      [
+       "CheckFile.exe",
+       "Students: 2"
+      ],
+      [
+       "echo %ERRORLEVEL%",
+       "0"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      0,
+      1
+     ],
+     "caption": "> creates a file, >> adds a line. In PowerShell: $LASTEXITCODE.",
+     "notes": "~4 min (under 1 min per row). Live demo: type each command, but ask for a prediction before pressing Enter. No file yet, so return 1 ends Main; %ERRORLEVEL% holds the exit code of the last program; with two lines the program prints 2 and returns 0. Type echo %ERRORLEVEL% immediately after the program; another command in between may change the value."
+    },
+    {
+     "type": "diagram",
+     "title": "From start to exit code",
+     "tag": "3.1 · Figure 3.2",
+     "mermaid": "sequenceDiagram\n  participant W as Windows\n  participant C as CLR\n  participant M as Main\n  W->>C: start Report.exe\n  C->>M: call Main(args)\n  M->>M: run statements\n  M-->>C: return 0\n  C-->>W: exit code 0",
+     "caption": "Arguments come in through Main(args); the exit code goes out to Windows.",
+     "notes": "~3 min. Trace the arrows. The CLR calls Main; when Main returns, the CLR hands the number to Windows. Nothing on this path prints the number."
+    },
+    {
+     "type": "question",
+     "tag": "3.1 · ConcepTest 1",
+     "question": "What appears on the screen?",
+     "code": "static int Main()\n{\n    Console.WriteLine(\"Error\");\n    return 3;\n}",
+     "options": [
+      "`Error`",
+      "`Error`, then `3`",
+      "`3`",
+      "Nothing, because the program failed"
+     ],
+     "answer": "A",
+     "explain": "`return 3;` shows nothing. The 3 goes silently to the operating system.",
+     "notes": "~7 min. Vote (fingers 1-4), pairs discuss 2 min, vote again, then show the answer. Wrong beliefs: B, the exit code is printed; C, return prints and replaces other output; D, a non-zero code cancels the program's output. Misconception: \"The exit code is printed on the screen.\" Print your own message as well."
+    },
+    {
+     "type": "code",
+     "title": "async Main: only if you need await",
+     "tag": "3.1 · async Main",
+     "code": "static async Task<int> Main()\n{\n    Console.WriteLine(\"Contacting server...\");\n    await Task.Delay(1000);      // one second of real waiting\n    Console.WriteLine(\"Server replied.\");\n    return 0;                    // becomes the exit code\n}",
+     "highlight": [
+      1,
+      4
+     ],
+     "callouts": [
+      "Since **C# 7.1**; needs `System.Threading.Tasks`",
+      "`Task` or `Task<int>`; never `async void Main`",
+      "`await` waits without keeping a thread busy"
+     ],
+     "notes": "~5 min. Define: an asynchronous method is marked async and returns a Task, an object that represents work still in progress; await pauses the method until the task finishes. await is allowed only in an async method, so Main must be async to use it. Run AsyncDemo: the second line appears after about one second. The compiler writes a hidden ordinary entry point that waits for the task. Stress: use this form only when Main uses await."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Every program starts at one static method, `Main`",
+      "Returns `void`, `int`, `Task` or `Task<int>`",
+      "Takes nothing or `string[]`",
+      "The exit code is silent: 0 means success",
+      "`echo %ERRORLEVEL%` shows it"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Write a `Main` heading for a program that must return an exit code and takes no arguments.",
+      "What does exit code 0 mean?"
+     ],
+     "answers": [
+      "`static int Main()`",
+      "Success, by convention."
+     ],
+     "notes": "~5 min. Alone, on paper, hand in. Read them before Session 2."
+    }
+   ]
+  },
+  {
+   "title": "Command line parameters",
+   "topics": "3.2",
+   "objectives": [
+    "Read and count command line arguments",
+    "Convert arguments safely with `TryParse`",
+    "Set test arguments in Visual Studio"
+   ],
+   "notes": "Session 2 of 4 (60 min). Projector with Visual Studio and a Command Prompt in C:\\Labs. Have ShowArgs and Average built.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "3.1 · Check yourself",
+     "questions": [
+      "Explain why `Main` must be `static`.",
+      "A scheduled program fails, but the scheduler records \"success\". The programmer wrote `static void Main()` and printed \"Error\" on the screen. What went wrong, and what would you change?",
+      "Give one reason to write `static async Task Main()` instead of `static void Main()`."
+     ],
+     "answers": [
+      "No object of the class exists when the program starts; a static method belongs to the class, so the CLR can call it.",
+      "A `void Main` that ends normally gives exit code 0. Use `static int Main()` and `return 1;` after the error.",
+      "`Main` must wait for asynchronous work, so it needs `await`, which is allowed only in an `async` method."
+     ],
+     "notes": "~5 min. On paper, then compare. Q2 links the two halves of last session: the message is for people, the exit code for the scheduler."
+    },
+    {
+     "type": "concept",
+     "title": "args: what Main receives",
+     "tag": "3.2 · Command line parameters",
+     "lead": "Values typed after the program's name arrive in `string[] args`.",
+     "points": [
+      "**Everything is a string**: `72` arrives as `\"72\"`",
+      "`args.Length` counts; no arguments gives length 0",
+      "The program name is **not** included",
+      "Double quotes keep spaces inside one argument"
+     ],
+     "code": "static void Main(string[] args)\n{\n    Console.WriteLine(\"Count: \" + args.Length);\n    for (int i = 0; i < args.Length; i++)\n        Console.WriteLine(\"args[\" + i + \"] = [\"\n            + args[i] + \"]\");\n}",
+     "highlight": [
+      3,
+      4
+     ],
+     "split": 0.45,
+     "notes": "~5 min. Like ping google.com: the same program works for any address. The CLR cuts the command line at the spaces and stores the pieces in args. With no arguments, args is an empty array, not null. ShowArgs: the square brackets make the edges of each string visible. Next slide: predict its output."
+    },
+    {
+     "type": "table",
+     "title": "Predict what ShowArgs prints",
+     "tag": "3.2 · Spaces and quotes",
+     "headers": [
+      "Command",
+      "Count",
+      "args"
+     ],
+     "rows": [
+      [
+       "ShowArgs.exe Sita Sharma 72",
+       "3",
+       "[Sita] [Sharma] [72]"
+      ],
+      [
+       "ShowArgs.exe \"Sita Sharma\" 72",
+       "2",
+       "[Sita Sharma] [72]"
+      ],
+      [
+       "ShowArgs.exe",
+       "0",
+       "(nothing)"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      0,
+      2
+     ],
+     "caption": "The quotes are removed; they only group the words.",
+     "notes": "~7 min (about 2 min per row). Students write a prediction before each row; then run it. Row 2 is Figure 3.3: the program name is left out, args[0] is Sita Sharma, args[1] is 72. Trap: a backslash just before a closing quote turns it into an ordinary character, so \"C:\\My Reports\\\" arrives as C:\\My Reports\" with a quote at the end. Leave out the last backslash or double it."
+    },
+    {
+     "type": "question",
+     "tag": "3.2 · ConcepTest 2",
+     "question": "A program is started with `ShowArgs.exe Hari \"Lake Side\" 44`. What is in `args[1]`?",
+     "options": [
+      "`Hari`",
+      "`Lake`",
+      "`Lake Side`",
+      "`\"Lake Side\"`, with the quotes"
+     ],
+     "answer": "C",
+     "explain": "`args[0]` is `Hari`, the first real argument. The quotes group `Lake Side` and are removed.",
+     "notes": "~7 min. Vote, pairs discuss 2 min, vote again, then show the answer. Wrong beliefs: A, counts the program name as args[0], as in C; B, splits at every space and ignores the quotes; D, the quotes stay in the string. Misconception: \"args[0] is the program name.\" True for argv[0] in C, not in C#."
+    },
+    {
+     "type": "table",
+     "title": "Parse throws; TryParse answers false",
+     "tag": "3.2 · Converting safely with TryParse",
+     "headers": [
+      "Text",
+      "int.Parse(text)",
+      "int.TryParse(text, out int n)"
+     ],
+     "rows": [
+      [
+       "\"72\"",
+       "returns 72",
+       "true, n = 72"
+      ],
+      [
+       "\"abc\", \"\" or \"72.5\"",
+       "throws FormatException",
+       "false, n = 0"
+      ],
+      [
+       "\"99999999999\" (too big)",
+       "throws OverflowException",
+       "false, n = 0"
+      ],
+      [
+       "null",
+       "throws ArgumentNullException",
+       "false, n = 0"
+      ]
+     ],
+     "reveal": true,
+     "mono": [
+      0,
+      1,
+      2
+     ],
+     "caption": "decimal.TryParse and double.TryParse work the same way.",
+     "notes": "~8 min (2 min per row). Before each row, students guess the last two columns. An out parameter is one through which a method hands back an extra result. Users make typing mistakes every day, so a wrong argument is not a surprise: TryParse returns true or false, and an if handles it."
+    },
+    {
+     "type": "concept",
+     "title": "Average.exe in four steps",
+     "tag": "3.2 · Worked example",
+     "lead": "`Average.exe <name> <mark> [<mark> ...]`: marks 0 to 100, Pass at 40.",
+     "points": [
+      "**1. Check the count** first",
+      "**2. Loop** over the marks from index 1",
+      "**3. Different exit codes**: 1 too few, 2 bad mark",
+      "**4. Calculate** the average"
+     ],
+     "code": "if (args.Length < 2)       // 1. enough arguments?\n{\n    Console.WriteLine(\n    \"Usage: Average.exe <name> <mark> [<mark> ...]\");\n    return 1;\n}",
+     "highlight": [
+      1
+     ],
+     "split": 0.38,
+     "notes": "~3 min. Problem: the first argument is a student's name, the rest are marks from 0 to 100; print the average and Pass (40 or more) or Fail; handle wrong input. This code is the start of static int Main(string[] args). Step 1: reading args[0] of an empty array throws IndexOutOfRangeException. A usage message tells the user the correct form; [ ] marks optional parts."
+    },
+    {
+     "type": "code",
+     "title": "Average.exe: loop and convert",
+     "tag": "3.2 · Worked example",
+     "code": "int total = 0;\nfor (int i = 1; i < args.Length; i++)  // 2. skip the name\n{\n    int mark;\n    if (!int.TryParse(args[i], out mark)\n        || mark < 0 || mark > 100)\n    {\n        Console.WriteLine(\"Not a valid mark: \" + args[i]);\n        return 2;           // 3. different problem\n    }\n    total += mark;\n}",
+     "highlight": [
+      2,
+      5,
+      6,
+      9
+     ],
+     "callouts": [
+      "Marks start at index 1",
+      "`||` stops at the first true part",
+      "Range tested only if conversion worked"
+     ],
+     "notes": "~3 min. Step 2: the loop starts at 1 because args[0] is the name. Because || stops at the first true part, the range is tested only when the conversion worked. Step 3: return 2, a different exit code from the usage case, so a calling script knows the reason."
+    },
+    {
+     "type": "code",
+     "title": "Average.exe: calculate and report",
+     "tag": "3.2 · Worked example",
+     "code": "double average = (double)total / (args.Length - 1);\nstring result = average >= 40 ? \"Pass\" : \"Fail\";\nConsole.WriteLine(args[0] + \": \" + average.ToString(\"F2\")\n    + \" \" + result);\nreturn 0;",
+     "highlight": [
+      1
+     ],
+     "callouts": [
+      "(72 + 65 + 90) / 3 = 227 / 3 = 75.67",
+      "Without `(double)`: integer division gives 75"
+     ],
+     "notes": "~2 min. Step 4, calculate. args.Length - 1 is the number of marks, because the name is not a mark. Ask: what would 227 / 3 give without the cast? (75.) F2 shows two decimal places."
+    },
+    {
+     "type": "table",
+     "title": "Average.exe at the command prompt",
+     "tag": "3.2 · Sample run",
+     "headers": [
+      "Typed at C:\\Labs>",
+      "Screen shows"
+     ],
+     "rows": [
+      [
+       "Average.exe \"Sita Sharma\" 72 65 90",
+       "Sita Sharma: 75.67 Pass"
+      ],
+      [
+       "Average.exe Ram 72 abc",
+       "Not a valid mark: abc"
+      ],
+      [
+       "echo %ERRORLEVEL%",
+       "2"
+      ],
+      [
+       "Average.exe",
+       "Usage: Average.exe <name> <mark> [<mark> ...]"
+      ]
+     ],
+     "mono": [
+      0,
+      1
+     ],
+     "notes": "~4 min. Run the four commands live. Ask for each: which check stopped it, and which exit code was returned? (Row 4 returns 1.)"
+    },
+    {
+     "type": "algorithm",
+     "title": "Setting arguments in Visual Studio",
+     "tag": "3.2 · Setting arguments in Visual Studio",
+     "steps": [
+      "Right-click the project in **Solution Explorer** > **Properties**",
+      "Open the **Debug** tab; find **Command line arguments**",
+      "Type only the arguments: `\"Sita Sharma\" 72 65 90`",
+      "Save, then press **Ctrl+F5**"
+     ],
+     "points": [
+      "Not stored in the `.exe`: users type their own",
+      "Saved per configuration [verify]"
+     ],
+     "notes": "~3 min. Demo it. F5 types no command line, so give Visual Studio the arguments. Leave out the program name. The arguments are saved for the selected configuration (Debug or Release), so enter them again if you switch; you checked this on a lab PC before Session 1."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: Fee.exe",
+     "mode": "pairs",
+     "minutes": 7,
+     "steps": [
+      "Goal: `Fee.exe 1500 10` prints `Net fee: 1350`",
+      "Check `args.Length != 2`",
+      "Convert both with `decimal.TryParse`",
+      "Reject a discount below 0 or above 100",
+      "Wrong input: usage message, return 1"
+     ],
+     "notes": "~7 min. Pairs start; finish at home. Check: 1500 x 10 / 100 = 150, so the net fee is 1500 - 150 = 1350. The model program in the notes joins all the tests in one if with ||, prints Usage: Fee.exe <fee> <discountPercent> and returns 1."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Arguments arrive as strings in `args`",
+      "`args[0]` is the first real argument",
+      "Quotes keep a value with spaces together",
+      "Check `args.Length` first",
+      "Convert with `TryParse`, then use"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "What is `args.Length` for `Copy.exe a.txt \"b c.txt\"`?",
+      "Why do we test `args.Length` before using `args[0]`?"
+     ],
+     "answers": [
+      "2",
+      "With no arguments, `args[0]` throws `IndexOutOfRangeException`."
+     ],
+     "notes": "~5 min. Alone, on paper, hand in."
+    }
+   ]
+  },
+  {
+   "title": "Compiling and building",
+   "topics": "3.3",
+   "objectives": [
+    "Compile a library and a program with `csc`",
+    "Build the same as a solution in Visual Studio",
+    "Compare Build, Rebuild, Clean; Debug and Release"
+   ],
+   "notes": "Session 3 of 4 (60 min). In the lab. Students need the Developer Command Prompt (Start > Developer Command Prompt for VS) and Visual Studio. Put Grader.cs and Program.cs in C:\\Labs before class.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "3.2 · Check yourself",
+     "questions": [
+      "What are `args.Length` and `args[2]` for `Send.exe Ram \"New Baneshwor\" 9800000000 urgent`?",
+      "Your program works in Visual Studio but prints the usage message when a friend double-clicks the `.exe`. Why?",
+      "What goes wrong if `int n = int.Parse(args[0]);` is the first line of `Main`? Name two failures."
+     ],
+     "answers": [
+      "4; the string `\"9800000000\"`.",
+      "The Debug-tab arguments are not stored in the `.exe`; a double-click gives no arguments, so `args.Length` is 0.",
+      "No arguments: `IndexOutOfRangeException`. Text such as `abc`: `FormatException`."
+     ],
+     "notes": "~5 min. On paper, then compare. Q2 leads in: what does Visual Studio really do when you press a key?"
+    },
+    {
+     "type": "bigidea",
+     "tag": "3.3 · Definitions",
+     "statement": "**Compiling** translates source code into an assembly (`csc.exe`). **Building** compiles every project in the right order and copies the results and libraries to the output folder (**MSBuild**).",
+     "sub": "Compiling is one step inside building.",
+     "notes": "~2 min. In a lab exam, on a server or in a nightly build there may be no Visual Studio window. Students say the difference back to a neighbour."
+    },
+    {
+     "type": "table",
+     "title": "csc options you will use",
+     "tag": "3.3 · Compiling with csc",
+     "headers": [
+      "Command or option",
+      "Effect"
+     ],
+     "rows": [
+      [
+       "csc Program.cs",
+       "makes Program.exe in the current folder"
+      ],
+      [
+       "/out:Report.exe",
+       "chooses the output file name"
+      ],
+      [
+       "/target:library",
+       "makes a .dll instead of an .exe (/t:library)"
+      ],
+      [
+       "/reference:GradeLib.dll",
+       "uses the types in another assembly (/r:)"
+      ],
+      [
+       "/debug",
+       "also makes a .pdb: MSIL linked to source lines"
+      ],
+      [
+       "/langversion:7.3",
+       "limits the language to C# 7.3"
+      ]
+     ],
+     "mono": [
+      0
+     ],
+     "highlight_rows": [
+      2,
+      3
+     ],
+     "caption": "Also: csc *.cs, /target:winexe, /optimize, /define:DEBUG, /nologo.",
+     "notes": "~3 min. Open Start > Developer Command Prompt for VS: a normal command window in which csc and msbuild can be found. csc does not read a project's settings, so add /langversion:7.3 for the same limit as a .NET Framework project. The two highlighted options are the ones we need now."
+    },
+    {
+     "type": "code",
+     "title": "A class library: Grader.cs",
+     "tag": "3.3 · A library and a program, by hand",
+     "code": "// File: Grader.cs\nnamespace GradeLib\n{\n    public static class Grader\n    {\n        public static string GetGrade(int marks)\n        {\n            if (marks >= 80) return \"Distinction\";\n            if (marks >= 60) return \"First Division\";\n            if (marks >= 40) return \"Pass\";\n            return \"Fail\";\n        }\n    }\n}",
+     "highlight": [
+      4,
+      6
+     ],
+     "callouts": [
+      "A **class library**: a `.dll` with no entry point",
+      "`public`, so other assemblies can use it",
+      "Program.cs: `using GradeLib;` and `Grader.GetGrade(m)` for 85, 62, 31"
+     ],
+     "notes": "~3 min. The grading rule is used by many programs, so it goes in a class library. Program.cs (in the notes) loops over { 85, 62, 31 } and prints each mark with Grader.GetGrade(m). using GradeLib only gives short names; the reference loads the assembly."
+    },
+    {
+     "type": "code",
+     "title": "Two commands, in order",
+     "tag": "3.3 · A library and a program, by hand",
+     "code": "csc /nologo /target:library /out:GradeLib.dll Grader.cs\ncsc /nologo /reference:GradeLib.dll /out:Report.exe Program.cs\nReport.exe\n85: Distinction\n62: First Division\n31: Fail",
+     "highlight": [
+      1,
+      2
+     ],
+     "callouts": [
+      "Library first: `/target:library`, there is no `Main`",
+      "No `/reference`: **error CS0246**",
+      "Keep `GradeLib.dll` beside `Report.exe`"
+     ],
+     "notes": "~7 min. Live, at C:\\Labs. Run the two commands, then Report.exe. Then run the second command again without /reference and read error CS0246 together: the namespace GradeLib could not be found. At run time the CLR loads GradeLib.dll from beside Report.exe, so it must stay there. Students repeat the commands on their own PCs."
+    },
+    {
+     "type": "compare",
+     "title": "Project and solution",
+     "tag": "3.3 · Solution and project",
+     "left": {
+      "heading": "Project (.csproj)",
+      "points": [
+       "Source files, references, settings",
+       "Builds into **one** assembly",
+       "`.vbproj` for VB.NET"
+      ]
+     },
+     "right": {
+      "heading": "Solution (.sln)",
+      "points": [
+       "Container for related projects",
+       "Makes no assembly itself",
+       "College.sln: GradeLib + ReportApp"
+      ]
+     },
+     "notes": "~3 min. Typing commands for twenty files is slow, so Visual Studio keeps the list. Picture: a folder (solution) holding two recipes (projects); each recipe makes one dish (assembly)."
+    },
+    {
+     "type": "activity",
+     "title": "Build it as a solution",
+     "mode": "individual",
+     "minutes": 12,
+     "steps": [
+      "**File > New > Project > Console App (.NET Framework)**: `ReportApp`, solution `College`",
+      "Solution > **Add > New Project > Class Library (.NET Framework)**: `GradeLib`, with `Grader`",
+      "`ReportApp` > **References > Add Reference > Projects**: tick `GradeLib`",
+      "`ReportApp` > **Set as Startup Project**",
+      "**Ctrl+Shift+B**: GradeLib builds first"
+     ],
+     "mermaid": "flowchart TB\n  S[\"College.sln\"] --> P1[\"GradeLib.csproj\"]\n  S --> P2[\"ReportApp.csproj\"]\n  P2 -. reference .-> P1\n  P1 --> D1[\"GradeLib.dll\"]\n  P2 --> D2[\"ReportApp.exe\"]\n  D1 -. copied beside .-> D2",
+     "notes": "~12 min. Each student follows the five steps; walk round. Figure 3.4: one solution, two projects, two assemblies. In Add Reference, Projects is for a project in the same solution; Assemblies for Framework libraries such as System.Windows.Forms; Browse for a .dll file you received. MSBuild follows the reference, so it builds GradeLib first. Done when F5 shows the same three lines as Report.exe."
+    },
+    {
+     "type": "table",
+     "title": "bin, obj and the three build commands",
+     "tag": "3.3 · bin, obj and the build commands",
+     "lead": "**obj**: working files. **bin**: the result, in `bin\\Debug` or `bin\\Release`.",
+     "headers": [
+      "Build menu",
+      "What it does",
+      "When to use it"
+     ],
+     "rows": [
+      [
+       "Build Solution",
+       "compiles only what changed",
+       "normal daily work; fastest"
+      ],
+      [
+       "Clean Solution",
+       "deletes earlier build output; compiles nothing",
+       "before zipping or copying a project"
+      ],
+      [
+       "Rebuild Solution",
+       "Clean, then build everything",
+       "strange errors, or a final version"
+      ]
+     ],
+     "caption": "msbuild College.sln /t:Rebuild /p:Configuration=Release",
+     "notes": "~2 min. bin holds the .exe or .dll, the .pdb and copies of referenced libraries. Both folders can be made again from the source, so do not submit them or put them in version control. From the command prompt: /t: chooses the target (Build, Clean or Rebuild), /p: sets a property."
+    },
+    {
+     "type": "table",
+     "title": "Debug for you, Release for users",
+     "tag": "3.3 · Debug and Release",
+     "headers": [
+      "Criterion",
+      "Debug",
+      "Release"
+     ],
+     "rows": [
+      [
+       "Purpose",
+       "finding errors while you write",
+       "giving the program to users"
+      ],
+      [
+       "Optimisation",
+       "off",
+       "on"
+      ],
+      [
+       "DEBUG symbol",
+       "defined",
+       "not defined"
+      ],
+      [
+       "Stepping through code",
+       "easy; code matches source",
+       "harder; lines combined or moved"
+      ],
+      [
+       "Output folder",
+       "bin\\Debug",
+       "bin\\Release"
+      ]
+     ],
+     "highlight_rows": [
+      4
+     ],
+     "notes": "~3 min. A configuration is a named set of build settings; choose one in the list on the toolbar. Release is usually faster. The highlighted row matters most: each configuration has its own folder."
+    },
+    {
+     "type": "code",
+     "title": "BuildMode: #if DEBUG",
+     "tag": "3.3 · Debug and Release",
+     "code": "static void Main()\n{\n#if DEBUG\n    Console.WriteLine(\"[test] program started\");\n#endif\n    Console.WriteLine(\"Welcome to the library.\");\n}",
+     "highlight": [
+      3,
+      4,
+      5
+     ],
+     "callouts": [
+      "`bin\\Debug\\BuildMode.exe`: both lines",
+      "`bin\\Release\\BuildMode.exe`: Welcome only",
+      "The test line is never compiled in Release"
+     ],
+     "notes": "~4 min. Build in Debug, then switch the toolbar to Release and build again. Run both from the project folder; ask for a prediction first. Lines between #if DEBUG and #endif are compiled only when the symbol is defined, so test messages stay out of the final program. Figure 3.5 in the notes shows one build: if nothing changed, the old output is kept."
+    },
+    {
+     "type": "question",
+     "tag": "3.3 · ConcepTest 3",
+     "question": "Yesterday you built a program in Release. Today, with Debug selected on the toolbar, you change its message and press Build. You run `bin\\Release\\App.exe`. What do you see?",
+     "options": [
+      "The new message",
+      "The old message",
+      "An error: file not found",
+      "Both messages"
+     ],
+     "answer": "B",
+     "explain": "A Debug build updates only `bin\\Debug`. The old Release file is still there.",
+     "notes": "~7 min. Vote, pairs discuss 2 min, vote again, then show the answer. Wrong beliefs: A, Build updates both folders; C, a Debug build deletes the Release output; D, output is added to the old file. Before giving a program to anyone: select Release, rebuild, copy from bin\\Release."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (3.3)",
+     "mode": "individual",
+     "minutes": 3,
+     "task": "On paper: write the two `csc` commands that make `Tax.dll` from `Tax.cs`, then `Bill.exe` from `Bill.cs`, which uses it.",
+     "notes": "~3 min. Answer: csc /target:library /out:Tax.dll Tax.cs, then csc /reference:Tax.dll /out:Bill.exe Bill.cs. The library comes first, because the second command needs it."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`csc` compiles; MSBuild builds whole solutions",
+      "A project makes one assembly; a solution groups projects",
+      "Library first, then `/reference` to it",
+      "Build: changes only; Rebuild: Clean + everything",
+      "Copy from `bin\\Release`, with its libraries"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Which file describes a project, and which describes a solution?",
+      "Which folder do you copy from for a customer, and what must go with the `.exe`?"
+     ],
+     "answers": [
+      "`.csproj`; `.sln`",
+      "`bin\\Release`; the libraries it needs."
+     ],
+     "notes": "~5 min. Alone, on paper, hand in."
+    }
+   ]
+  },
+  {
+   "title": "Menu-driven programs",
+   "topics": "3.4",
+   "objectives": [
+    "Choose the control statement for each job",
+    "Build a menu loop around a switch",
+    "Validate every input in one method"
+   ],
+   "notes": "Session 4 of 4 (60 min). In the lab. Students need MarksMenu typed or copied from the notes before the activity. If time is short, set Q10 and Canteen.exe as homework, but keep the activity.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "3.3 · Check yourself",
+     "questions": [
+      "You press Build twice without any change. Why is the second build much quicker? Would Rebuild also be quicker the second time?",
+      "A friend copies only `ReportApp.exe` to a pen drive, and it fails on another PC. Suggest the most likely reason."
+     ],
+     "answers": [
+      "Build compiles only what changed, so it keeps the old output. Rebuild deletes the output and compiles everything each time.",
+      "`GradeLib.dll` is missing; copy all needed files from `bin\\Release`."
+     ],
+     "notes": "~5 min. On paper, then compare. Another possible reason for Q2: the other PC lacks the right .NET Framework version."
+    },
+    {
+     "type": "activity",
+     "title": "Which statement for which need?",
+     "mode": "class",
+     "minutes": 4,
+     "steps": [
+      "Show the menu at least once",
+      "Choose one action from many",
+      "Ask again until input is valid",
+      "Check a range or a condition",
+      "Visit every stored value",
+      "Repeat a known number of times"
+     ],
+     "notes": "~4 min. Control statements decide which statements run and how many times: selection, iteration and jumps. For each need, students name a statement and a reason; take answers from the room. The next slide gives the table."
+    },
+    {
+     "type": "table",
+     "title": "Each statement has a job",
+     "tag": "3.4 · Control statements",
+     "headers": [
+      "Need",
+      "Statement",
+      "Why it fits"
+     ],
+     "rows": [
+      [
+       "Show the menu at least once",
+       "do-while",
+       "the test comes after the body"
+      ],
+      [
+       "Choose one action from many",
+       "switch",
+       "one value, several fixed cases"
+      ],
+      [
+       "Ask again until input is valid",
+       "while (true) + return/break",
+       "the number of tries is unknown"
+      ],
+      [
+       "Check a range or a condition",
+       "if-else",
+       "any true/false test"
+      ],
+      [
+       "Visit every stored value",
+       "foreach",
+       "no index to manage"
+      ],
+      [
+       "Repeat a known number of times",
+       "for",
+       "the counter is built in"
+      ]
+     ],
+     "mono": [
+      1
+     ],
+     "notes": "~4 min. Compare with the class's answers. A menu-driven program repeatedly shows choices, reads one, performs it, and stops only when the user exits. Input validation is checking input before using it."
+    },
+    {
+     "type": "code",
+     "title": "Stages 1 and 2: the loop and the switch",
+     "tag": "3.4 · MarksMenu",
+     "code": "List<int> marks = new List<int>();\nint choice;\ndo\n{\n    Console.WriteLine(\"1. Add mark  2. Report  3. Exit\");\n    choice = ReadInt(\"Choice: \", 1, 3);\n    switch (choice)\n    {\n        case 1: marks.Add(ReadInt(\"Mark: \", 0, 100)); break;\n        case 2: ShowReport(marks); break;\n        case 3: Console.WriteLine(\"Goodbye.\"); break;\n    }\n} while (choice != 3);",
+     "highlight": [
+      3,
+      7,
+      13
+     ],
+     "callouts": [
+      "`do`-`while`: the menu appears at least once",
+      "No `default`: `ReadInt` refuses all else",
+      "The loop ends when `choice` is 3"
+     ],
+     "notes": "~5 min. Build it live in stages: first the do-while with the menu line, then the switch. The body of Main; needs using System.Collections.Generic for List<int>. ShowReport (in the notes) prints No marks yet. for an empty list, otherwise count, passed and average; the if avoids a division by a zero count."
+    },
+    {
+     "type": "code",
+     "title": "Stage 3: ReadInt, the only reader",
+     "tag": "3.4 · MarksMenu",
+     "code": "static int ReadInt(string prompt, int min, int max)\n{\n    while (true)\n    {\n        Console.Write(prompt);\n        string line = Console.ReadLine();\n        if (line == null)          // input was closed\n            Environment.Exit(1);\n        int number;\n        if (int.TryParse(line, out number) && number >= min\n            && number <= max)\n            return number;         // leaves loop and method\n        Console.WriteLine(\"Enter a number from \" + min\n            + \" to \" + max + \".\");\n    }\n}",
+     "highlight": [
+      3,
+      10,
+      11,
+      12
+     ],
+     "callouts": [
+      "`while (true)`: the way out is `return`",
+      "Two tests: a number, and in range",
+      "Written once, used for menu and marks"
+     ],
+     "notes": "~5 min. Ask: where is the way out of while (true)? (return, after a valid number.) Console.ReadLine returns the whole line as a string. \"five\" fails TryParse; 120 fails the range test; both times the loop asks again. line == null means the input was closed (Ctrl+Z, then Enter)."
+    },
+    {
+     "type": "diagram",
+     "title": "Trace the sample run",
+     "tag": "3.4 · Figure 3.6",
+     "mermaid": "flowchart LR\n  A([Start]) --> B[\"Show menu\"]\n  B --> C[\"Read choice\"]\n  C --> D{\"Valid number?\"}\n  D -- no --> E[\"Show message\"] --> C\n  D -- yes --> F{\"switch choice\"}\n  F -- 1 --> G[\"Add mark\"] --> H\n  F -- 2 --> I[\"Show report\"] --> H\n  F -- 3 --> J[\"Say goodbye\"] --> H\n  H{\"choice is 3?\"} -- no --> B\n  H -- yes --> K([End])",
+     "caption": "Inputs: 2, five, 1, 120, 72, 1, 35, 2, 3. Report: Marks: 2, passed: 1, average: 53.50",
+     "notes": "~5 min. Point along the figure for each input. 2: No marks yet. five: Enter a number from 1 to 3. 1 then 120: Enter a number from 0 to 100. 72 is added; 1 then 35 is added; 2: Marks: 2, passed: 1, average: 53.50, because (72 + 35) / 2 = 107 / 2 = 53.50 and only 72 reaches 40; 3: Goodbye."
+    },
+    {
+     "type": "activity",
+     "title": "Break the menu",
+     "mode": "pairs",
+     "minutes": 8,
+     "steps": [
+      "Run `MarksMenu`, choose 1, type at `Mark:`",
+      "Predict **before** Enter: accepted or refused?",
+      "Input: only Enter",
+      "Input: `45` with a space before and after",
+      "Inputs: `45.5`, then `-1`, then `101`",
+      "Input: `+40`"
+     ],
+     "notes": "~8 min. In-class activity, pairs. Students copy the six inputs into a table with Prediction and Result columns and write a prediction before pressing Enter. Refused means the message Enter a number from 0 to 100. appears and the program asks again. After an accepted mark, choose 1 again. Results come on the next slide."
+    },
+    {
+     "type": "table",
+     "title": "Break the menu: results",
+     "tag": "3.4 · In-class activity",
+     "headers": [
+      "Typed at Mark:",
+      "Result",
+      "Test that decides"
+     ],
+     "rows": [
+      [
+       "(only Enter)",
+       "Refused",
+       "TryParse fails"
+      ],
+      [
+       " 45 ",
+       "Accepted as 45",
+       "spaces are allowed"
+      ],
+      [
+       "45.5",
+       "Refused",
+       "TryParse fails"
+      ],
+      [
+       "-1",
+       "Refused",
+       "range test fails"
+      ],
+      [
+       "101",
+       "Refused",
+       "range test fails"
+      ],
+      [
+       "+40",
+       "Accepted as 40",
+       "both tests pass"
+      ]
+     ],
+     "mono": [
+      0
+     ],
+     "notes": "~3 min. Pairs check their table and write one sentence for each refused input naming the test that failed. Empty text and 45.5 fail TryParse; -1 and 101 pass it but fail the range test."
+    },
+    {
+     "type": "question",
+     "tag": "3.4 · ConcepTest 4",
+     "question": "What does this print?",
+     "code": "int n = 0;  while (n < 3) {\n    n++;\n    switch (n) {\n        case 1: Console.Write(\"A \"); break;\n        case 2: Console.Write(\"B \"); break;\n        default: Console.Write(\"C \"); break;\n    }\n}",
+     "options": [
+      "`A`",
+      "`A B`",
+      "`A B C`",
+      "`A A A`"
+     ],
+     "answer": "C",
+     "explain": "`break` leaves only the nearest `switch`. The `while` loop goes on until `n` is 3.",
+     "notes": "~7 min. Vote, pairs discuss 2 min, vote again, then show the answer. Wrong beliefs: A, break ends the while loop; B, stops when n is 3, forgetting that the test came before n++; D, switch always starts again at the first case. Misconception: \"break inside case 3 ends the menu loop.\" End the loop with its condition or with return."
+    },
+    {
+     "type": "code",
+     "title": "Practice Q10: find the five faults",
+     "tag": "3.4 · Practice Q10",
+     "code": "static void main()\n{\n    int choice = int.Parse(Console.ReadLine());\n    while (true)\n    {\n        switch (choice)\n        {\n            case 1: Console.WriteLine(\"Added\");\n            case 2: Console.WriteLine(\"Bye\"); break;\n        }\n    }\n}",
+     "highlight": [],
+     "callouts": [
+      "Should print \"Added\" for 1, \"Bye\" for 2",
+      "Stop only after 2",
+      "Pairs: one fault and its fix, then share"
+     ],
+     "notes": "~8 min. Give each pair one line to examine, then share. The five faults: 1. main must be Main (CS5001). 2. int.Parse crashes on text such as abc; use TryParse. 3. choice is read only once, before the loop; read inside it. 4. case 1 has no break; C# does not allow falling into the next case. 5. the loop never ends: break in case 2 leaves only the switch. Faults 1 and 4 stop compilation; the others appear at run time. The corrected do-while version is in the answers."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "A loop around a `switch`",
+      "`do`-`while`: the menu appears at least once",
+      "Every input passes one validating method",
+      "`TryParse` and a range test, then ask again",
+      "`break` leaves only the nearest `switch`"
+     ],
+     "notes": "~1 min. Read the five points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Why is `do`-`while` a good loop for a menu?",
+      "What does `break` in `case 3` leave?"
+     ],
+     "answers": [
+      "The menu appears at least once.",
+      "Only the `switch`."
+     ],
+     "notes": "~5 min. Alone, on paper, hand in. End of Unit 3. Homework if not done: Canteen.exe Your turn, and the electricity bill assignment."
+    }
+   ]
+  }
+ ]
+}

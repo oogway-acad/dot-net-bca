@@ -1,0 +1,55 @@
+{
+ "score": 9,
+ "verdict": "PASS",
+ "issues": [
+  {
+   "severity": "minor",
+   "where": "S2 ConcepTest 2 (slides 28-29)",
+   "problem": "Question shortened from the guide's wording (dropped 'A program is started with').",
+   "fix": "Use the guide question word for word.",
+   "fixed": true
+  },
+  {
+   "severity": "minor",
+   "where": "S3 ConcepTest 3 (slides 53-54)",
+   "problem": "Question paraphrased ('built in Release', 'Debug on the toolbar', 'the message') rather than the guide's text.",
+   "fix": "Use the guide question word for word.",
+   "fixed": true
+  },
+  {
+   "severity": "minor",
+   "where": "S4 ConcepTest 4 (slides 67-68)",
+   "problem": "`int n = 0;` sat in the question text (odd reading: '`int n = 0;` What does this print?'), so the code shown did not stand alone as in the guide.",
+   "fix": "Question text 'What does this print?'; `int n = 0;` moved into the code (joined to the while line to stay at 8 lines and pass the 14pt FIT check).",
+   "fixed": true
+  },
+  {
+   "severity": "minor",
+   "where": "S2 starter Q2, S4 starter Q1",
+   "problem": "Starter questions paraphrased/shortened from the notes' Check yourself items the guide names.",
+   "fix": "Restore the notes' wording.",
+   "fixed": true
+  },
+  {
+   "severity": "minor",
+   "where": "S4 'Break the menu' activity",
+   "problem": "'Predict before Enter' was the last step, after the inputs it applies to.",
+   "fix": "Move it to step 2, right after 'Run MarksMenu'.",
+   "fixed": true
+  },
+  {
+   "severity": "minor",
+   "where": "S2 Fee.exe speaker notes",
+   "problem": "Said the model program 'joins all four tests in one if'; the notes' model joins six conditions (count, two TryParse, fee < 0, discount range).",
+   "fix": "Say 'joins all the tests in one if'.",
+   "fixed": true
+  },
+  {
+   "severity": "minor",
+   "where": "S4 Figure 3.6 (slide 64)",
+   "problem": "Drawn LR instead of the notes' TB; node labels are small on the 11-node flowchart.",
+   "fix": "Not changed: a TB layout of 11 nodes on a diagram slide would be shrunk more; LR uses the slide width and stays legible on a projector.",
+   "fixed": false
+  }
+ ]
+}
